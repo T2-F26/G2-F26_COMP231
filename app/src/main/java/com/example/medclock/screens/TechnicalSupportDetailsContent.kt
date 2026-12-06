@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.example.medclock.R
 import com.example.medclock.support.SupportInfo
@@ -34,7 +35,8 @@ fun TechnicalSupportDetailsContent(
         Text(
             text = supportInfo.information.ifBlank {
                 stringResource(R.string.support_information_unavailable)
-            }
+            },
+            modifier = Modifier.testTag("supportInformationValue")
         )
         Text(
             text = stringResource(R.string.support_email_label),
@@ -43,7 +45,8 @@ fun TechnicalSupportDetailsContent(
         Text(
             text = supportInfo.email.ifBlank {
                 stringResource(R.string.support_email_unavailable)
-            }
+            },
+            modifier = Modifier.testTag("supportEmailValue")
         )
     }
 }
