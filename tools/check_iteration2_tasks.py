@@ -34,11 +34,14 @@ def run():
         package = ROOT / "app/src/main/java/com/example/medclock/iteration2"
         sources = sorted((source / "src/main/java").rglob("*.java"))
         sources += [package / name for name in (
-            "MedicationSupplySchedule.java", "LowSupplyMessage.java", "AppointmentScheduleUpdate.java")]
-        sources.append(ROOT / "app/src/test/java/com/example/medclock/iteration2/Iteration2TaskChecks.java")
+            "MedicationSupplySchedule.java", "LowSupplyMessage.java", "AppointmentScheduleUpdate.java",
+            "DoseHistoryUpdate.java")]
+        checks = sorted((ROOT / "app/src/test/java/com/example/medclock/iteration2").glob("*Checks.java"))
+        sources += checks
         subprocess.run([java, "--module", "jdk.compiler/com.sun.tools.javac.Main", "-source", "11", "-target", "11",
                         "-d", str(classes), *map(str, sources)], check=True)
-        subprocess.run([java, "-cp", str(classes), "com.example.medclock.iteration2.Iteration2TaskChecks"], check=True)
+        for check in checks:
+            subprocess.run([java, "-cp", str(classes), "com.example.medclock.iteration2." + check.stem], check=True)
 
 
 if __name__ == "__main__":
