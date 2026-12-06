@@ -7,4 +7,9 @@ class Iteration2TaskTest {
     fun supplyNotificationsAndAppointmentUpdates() {
         Iteration2TaskChecks.runAll()
     }
+
+    @Test
+    fun doseHistoryResponsesAndTimeouts() {
+        DoseHistoryTaskChecks.runAll()
+    }
 }
