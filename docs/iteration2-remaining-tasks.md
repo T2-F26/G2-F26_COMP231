@@ -2,8 +2,8 @@
 
 | Assigned task | Implementation and verification |
 | --- | --- |
-| US-25: check the support details after reopening and without network access | Added a Compose test that checks configured values after activity recreation and close/reopen, plus a loader test that forbids thread network access. These Android tests have not run here. Physical offline/airplane-mode acceptance is still pending. |
-| US-26: prevent duplicate dose records | One serialized preference writer and a shared JSON updater identify a dose by both its stable ID and the medication/scheduled-time pair. Repeated actions keep one record and its first explicit response. Host logic checks pass; Android concurrency tests are added but unexecuted. |
+| US-25: check the support details after reopening and without network access | Android recreation/reopening and network-forbidden loader tests passed on Mahammad's emulator on 7 December 2026, using the current unavailable fallbacks. Confirmed-contact offline/airplane-mode acceptance is still pending. |
+| US-26: prevent duplicate dose records | One serialized preference writer and a shared JSON updater identify a dose by both its stable ID and the medication/scheduled-time pair. Repeated actions keep one record and its first explicit response. Host checks, Android concurrency tests and repeated-action sample checks passed. |
 | US-27: save Not Taken with the medication and times | The same writer stores the actual response timestamp and Not Taken status. Repeated/conflicting explicit actions preserve the first explicit response. Host logic checks pass. |
 | US-28: save one unanswered reminder as Missed | The save guard requires tracking to be enabled and at least five minutes since the supplied delivery time. Missed has a null response time and cannot overwrite an explicit response. Host logic checks pass. |
 
@@ -35,8 +35,8 @@ Run `com.example.medclock.iteration2.RemainingTasksTestbedActivity` as the speci
 
 Executed: 46 dose-history logic checks and the previous 55 supply/notification/appointment checks, 101 in total. Run them with `python3 tools/check_iteration2_tasks.py`.
 
-Added Android cases: repeated Not Taken and store reopening, concurrent Taken actions, an explicit response racing a timeout, timeout boundaries/disabled tracking, corrupt-history preservation, support UI recreation/reopening and network-restricted resource loading. These require the Android SDK and an emulator/phone and remain unexecuted here.
+On 7 December 2026, Mahammad ran the Android build/unit-test command successfully and completed 12 instrumentation tests on the Medium Phone Android 17 emulator. Cases include repeated Not Taken and store reopening, concurrent Taken actions, an explicit response racing a timeout, timeout boundaries/disabled tracking, corrupt-history preservation, support UI recreation/reopening and network-restricted resource loading. See the [dated verification report and screenshots](iteration2-verification-2026-12-07.md).
 
-Run Android unit and device tests with `./gradlew :app:testDebugUnitTest :app:connectedDebugAndroidTest` when the build environment is available. Full Android compilation and device acceptance are not verified in this workspace because the Gradle distribution download is blocked. Shared-screen, reminder callback, tracking-setting and timeout-scheduler integration still require the team app.
+Repeat Android unit and device tests with `./gradlew :app:testDebugUnitTest :app:connectedDebugAndroidTest`. The hosted Gradle download remains restricted, but the project built and the tests ran normally on Mahammad's Windows laptop; the successful emulator run is documented in the dated report. Shared-screen, reminder callback, tracking-setting and timeout-scheduler integration still require the team app.
 
 US-25 is a verification task and must remain pending until its Android checks and confirmed-contact offline acceptance have actually passed. History implementation checks passing does not close the full user stories or substitute for Scrum master acceptance.

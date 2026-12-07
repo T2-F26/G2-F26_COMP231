@@ -1,6 +1,6 @@
 # US-13, US-14 and US-18: Mahammad's assigned tasks
 
-This change implements the assigned supply/schedule retrieval, low-supply notification message, and appointment schedule saving functions. Shared-screen integration and Android device acceptance remain pending.
+This change implements the assigned supply/schedule retrieval, low-supply notification message, and appointment schedule saving functions. Android build, storage tests and sample-screen checks were verified on Mahammad's emulator on 7 December 2026. Shared-screen integration and final acceptance remain pending. See the [dated verification report and screenshots](iteration2-verification-2026-12-07.md).
 
 | Story | Implementation |
 | --- | --- |
@@ -30,8 +30,8 @@ The debug activity is not part of release builds. The shared launcher screen is 
 
 - Executed: **55 logic checks passed** for the three production Java helpers using the pinned JSON-java `20250517` dependency. These cover normal and missing data, invalid/duplicate schedules, notification threshold boundaries, date/time validation and preservation of other appointment data.
 - Executed: resource XML and whitespace checks.
-- Added, not executed here: `Iteration2StorageTest` for actual Android preference reads/writes and rejected updates.
-- Full Android compilation, notification delivery, permission interaction and emulator/device UI acceptance are not verified here. The Gradle distribution download is blocked in this workspace.
+- Executed on Mahammad's Windows laptop on 7 December 2026: successful debug build/unit-test command and 12 completed Android instrumentation tests, including `Iteration2StorageTest` for preference reads/writes and rejected updates.
+- Verified in the sample testbed: saved supply and daily times, displayed refill date, delivered five-day low-supply notification, reported suppression above seven days, and saving/reloading an updated appointment. The screenshots and scope limits are in the dated report. Shared-screen integration and final acceptance remain pending.
 
 Run the host logic checks with a JDK and Python:
 
