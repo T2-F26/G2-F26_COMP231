@@ -11,9 +11,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import org.json.JSONObject
-import java.time.LocalDate
-import java.time.LocalTime
-import java.time.format.DateTimeFormatter
+import com.example.medclock.appointments.AppointmentValidator
+import com.example.medclock.appointments.displayAppointmentDate
+import com.example.medclock.reminders.displayClockTime
+import android.text.format.DateFormat
 
 data class HashiAppointment(
     val id: String,
@@ -58,17 +59,10 @@ class HashiAppointmentStore(context: Context) {
             return false
         }
 
-        val validDate = runCatching {
-            LocalDate.parse(appointment.date)
-        }.isSuccess
-
-        val validTime = runCatching {
-            LocalTime.parse(appointment.time)
-        }.isSuccess
-
-        if (!validDate || !validTime) {
-            return false
-        }
+        if (AppointmentValidator.validate(
+                appointment.doctor, appointment.location,
+                appointment.date, appointment.time
+            ).isNotEmpty()) return false
 
         val json = JSONObject().apply {
             put("id", appointment.id.trim())
@@ -87,6 +81,11 @@ class HashiAppointmentStore(context: Context) {
             )
             .commit()
     }
+
+    // Read the records themselves, avoiding a second index write on every save.
+    fun getAppointments(): List<HashiAppointment> = preferences.all.keys
+        .filter { it.startsWith("appointment_") }
+        .mapNotNull { getAppointment(it.removePrefix("appointment_")) }
 
     /**
      * Retrieve one appointment by its unique ID.
@@ -162,8 +161,10 @@ fun HashiAppointmentDetailsScreen(
 fun HashiAppointmentDetailsContent(
     appointment: HashiAppointment?,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    reminderContent: @Composable () -> Unit = {}
 ) {
+    val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
 
     Column(
         modifier = modifier
@@ -203,22 +204,15 @@ fun HashiAppointmentDetailsContent(
         } else {
 
             AppointmentDetailRow(
-                label = "Appointment",
-                value = appointment.title
-            )
-
-            AppointmentDetailRow(
                 label = "Date",
-                value = formatAppointmentDate(
+                value = displayAppointmentDate(
                     appointment.date
                 )
             )
 
             AppointmentDetailRow(
                 label = "Time",
-                value = formatAppointmentTime(
-                    appointment.time
-                )
+                value = displayClockTime(appointment.time, is24Hour)
             )
 
             AppointmentDetailRow(
@@ -241,6 +235,8 @@ fun HashiAppointmentDetailsContent(
                     "No notes added"
                 }
             )
+            HorizontalDivider()
+            reminderContent()
         }
     }
 }
@@ -267,32 +263,6 @@ private fun AppointmentDetailRow(
             style = MaterialTheme.typography.bodyLarge
         )
     }
-}
-
-private fun formatAppointmentDate(
-    date: String
-): String {
-
-    return runCatching {
-
-        LocalDate.parse(date).format(
-            DateTimeFormatter.ofPattern("MMM d, yyyy")
-        )
-
-    }.getOrDefault(date)
-}
-
-private fun formatAppointmentTime(
-    time: String
-): String {
-
-    return runCatching {
-
-        LocalTime.parse(time).format(
-            DateTimeFormatter.ofPattern("h:mm a")
-        )
-
-    }.getOrDefault(time)
 }
 
 /**

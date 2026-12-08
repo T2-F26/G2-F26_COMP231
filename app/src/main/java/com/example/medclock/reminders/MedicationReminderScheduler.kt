@@ -27,6 +27,7 @@ private const val CHANNEL_ID = "medclock_dose_reminders"
 
 private const val EXTRA_MEDICATION_ID = "medication_id"
 private const val EXTRA_DOSE_TIME = "dose_time"
+private const val EXTRA_REMINDER_TIME = "reminder_time"
 
 class MedicationReminderScheduler(context: Context) {
 
@@ -58,9 +59,9 @@ class MedicationReminderScheduler(context: Context) {
             return true
         }
 
-        return medication.doseTimes.distinct().all { time ->
+        return medication.doseTimes.distinct().map { time ->
             scheduleSingleDose(medication.id, time)
-        }
+        }.all { it }
     }
 
     // Cancel future reminders for this medication.
@@ -150,8 +151,13 @@ class MedicationReminderScheduler(context: Context) {
         doseTime: String
     ): Boolean {
 
+        val medication = medicationStore.getMedications()
+            .firstOrNull { it.id == medicationId } ?: return false
+        if (doseTime !in medication.doseTimes) return false
+        if (statusStore.getReminderEnabled(medicationId) == false) return true
+        val reminderTime = medication.reminderTimeFor(doseTime)
         val parsedTime = runCatching {
-            LocalTime.parse(doseTime)
+            LocalTime.parse(reminderTime)
         }.getOrNull() ?: return false
 
         val now = ZonedDateTime.now()
@@ -161,13 +167,14 @@ class MedicationReminderScheduler(context: Context) {
             .atZone(now.zone)
 
         if (!nextDose.isAfter(now)) {
-            nextDose = nextDose.plusDays(1)
+            nextDose = now.toLocalDate().plusDays(1).atTime(parsedTime).atZone(now.zone)
         }
 
         val pendingIntent = reminderPendingIntent(
             medicationId = medicationId,
             doseTime = doseTime,
-            create = true
+            create = true,
+            reminderTime = reminderTime
         ) ?: return false
 
         return runCatching {
@@ -201,7 +208,8 @@ class MedicationReminderScheduler(context: Context) {
     private fun reminderPendingIntent(
         medicationId: String,
         doseTime: String,
-        create: Boolean
+        create: Boolean,
+        reminderTime: String = doseTime
     ): PendingIntent? {
 
         val intent = Intent(
@@ -227,6 +235,7 @@ class MedicationReminderScheduler(context: Context) {
                 EXTRA_DOSE_TIME,
                 doseTime
             )
+            putExtra(EXTRA_REMINDER_TIME, reminderTime)
         }
 
         val flags = PendingIntent.FLAG_IMMUTABLE or
@@ -281,6 +290,9 @@ class MedicationReminderReceiver : BroadcastReceiver() {
         if (!enabled || doseTime !in medication.doseTimes) {
             return
         }
+        val expectedReminderTime = medication.reminderTimeFor(doseTime)
+        val deliveredReminderTime = intent.getStringExtra(EXTRA_REMINDER_TIME) ?: doseTime
+        if (deliveredReminderTime != expectedReminderTime) return
 
         // Schedule the next daily occurrence.
         MedicationReminderScheduler(context)
@@ -344,15 +356,21 @@ class MedicationReminderReceiver : BroadcastReceiver() {
                 Notification.Builder(context)
             }
 
+        val quantity = medication.doseQuantities[doseTime]
+        val doseDescription = if (quantity == null) {
+            "Dose quantity not recorded"
+        } else {
+            "$quantity ${medication.supplyUnit}"
+        }
+        val notificationText = "${medication.name} (${medication.dosage}) — $doseDescription. Scheduled dose: $doseTime."
         val notification = builder
             .setSmallIcon(
                 android.R.drawable.ic_dialog_info
             )
             .setContentTitle("Medication Reminder")
-            .setContentText(
-                "Time to take ${medication.name} " +
-                        "(${medication.dosage})"
-            )
+            .setContentText(notificationText)
+            .setStyle(Notification.BigTextStyle().bigText(notificationText))
+            .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setContentIntent(openAppPendingIntent)
             .setAutoCancel(true)
             .build()

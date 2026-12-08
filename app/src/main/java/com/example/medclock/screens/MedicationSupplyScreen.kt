@@ -2,6 +2,8 @@
 package com.example.medclock.screens
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -24,6 +26,7 @@ fun MedicationSupplyScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -43,7 +46,7 @@ fun MedicationSupplyScreen(
             label = { Text("Current Supply") },
             placeholder = { Text("Enter quantity") },
             keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Number
+                keyboardType = KeyboardType.Decimal
             ),
             singleLine = true,
             modifier = Modifier.fillMaxWidth()

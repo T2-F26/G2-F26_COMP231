@@ -1,4 +1,3 @@
-
 package com.example.medclock.hashi
 
 import android.Manifest
@@ -205,6 +204,11 @@ class HashiAppointmentReminderScheduler(
         }
     }
 
+    // The registry tracks only active alarms, not historical deliveries.
+    fun isReminderScheduled(appointmentId: String): Boolean =
+        registry.getStringSet(REGISTRY_KEY, emptySet())
+            ?.contains(appointmentId) == true
+
     /**
      * Cancel a reminder for one appointment.
      */
@@ -390,9 +394,10 @@ class HashiAppointmentReminderReceiver :
             return
         }
 
-        // The appointment alarm has now been consumed.
-        HashiAppointmentReminderScheduler(context)
-            .cancelReminder(appointmentId)
+        // Ignore cancelled or duplicate broadcasts. Consume the registry entry once.
+        val scheduler = HashiAppointmentReminderScheduler(context)
+        if (!scheduler.isReminderScheduled(appointmentId)) return
+        if (!scheduler.cancelReminder(appointmentId)) return
 
         // Android 13+ requires notification permission.
         if (
@@ -467,7 +472,7 @@ class HashiAppointmentReminderReceiver :
                     "Appointment Reminder"
                 )
                 .setContentText(
-                    "${appointment.title} on " +
+                    "${appointment.doctor.ifBlank { appointment.title }} on " +
                             "${appointment.date} at " +
                             appointment.time
                 )
