@@ -86,8 +86,7 @@ object ReminderScheduler {
     }
 
     private fun pendingIntent(context: Context, med: Medication, time: String): PendingIntent {
-        val intent = Intent(context, MedicationReminderReceiver::class.java).apply {
-            putExtra(EXTRA_ID, med.id)
+        val intent = Intent(context, SeanMedicationReminderReceiver::class.java).apply {            putExtra(EXTRA_ID, med.id)
             putExtra(EXTRA_NAME, med.name)
             putExtra(EXTRA_DOSAGE, med.dosage)
             putExtra(EXTRA_UNIT, med.dosageUnit)

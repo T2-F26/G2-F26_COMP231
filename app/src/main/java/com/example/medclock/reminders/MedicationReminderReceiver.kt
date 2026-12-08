@@ -15,7 +15,7 @@ import android.app.PendingIntent
  * Builds the notification showing medication, dosage and dosage unit,
  * then re-arms the same dose time for the next day.
  */
-class MedicationReminderReceiver : BroadcastReceiver() {
+class SeanMedicationReminderReceiver : BroadcastReceiver() {
 
     @SuppressLint("MissingPermission")
     override fun onReceive(context: Context, intent: Intent) {
