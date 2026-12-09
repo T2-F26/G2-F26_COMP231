@@ -11,6 +11,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.medclock.ui.theme.MedSectionCard
+import com.example.medclock.ui.theme.MedSymbol
 import com.example.medclock.ui.theme.MedClockTheme
 
 @Composable
@@ -24,56 +26,28 @@ fun MedicationSupplyScreen(
     modifier: Modifier = Modifier
 ) {
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text(
-            text = "Medication Supply",
-            style = MaterialTheme.typography.headlineMedium
-        )
+        Text("Update Supply", style = MaterialTheme.typography.headlineMedium)
+        Text(medicationName, style = MaterialTheme.typography.titleMedium)
 
-        Text(
-            text = "Medication: $medicationName",
-            style = MaterialTheme.typography.titleMedium
-        )
-
-        OutlinedTextField(
-            value = quantity,
-            onValueChange = onQuantityChange,
-            label = { Text("Current Supply") },
-            placeholder = { Text("Enter quantity") },
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Decimal
-            ),
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth()
-        )
-
-        Text(
-            text = "Unit: $unit",
-            style = MaterialTheme.typography.bodyMedium
-        )
-
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            OutlinedButton(
-                onClick = onCancel,
-                modifier = Modifier.weight(1f)
-            ) {
-                Text("Cancel")
-            }
-
-            Button(
-                onClick = onSave,
-                modifier = Modifier.weight(1f)
-            ) {
-                Text("Save")
-            }
+        MedSectionCard("Current supply", MedSymbol.Stock) {
+            OutlinedTextField(
+                value = quantity,
+                onValueChange = onQuantityChange,
+                label = { Text("Quantity ($unit)") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                textStyle = MaterialTheme.typography.headlineSmall,
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+        Button(onClick = onSave, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+            Text("Save")
+        }
+        OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+            Text("Cancel")
         }
     }
 }

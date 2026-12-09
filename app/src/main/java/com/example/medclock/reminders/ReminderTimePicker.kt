@@ -2,7 +2,10 @@ package com.example.medclock.reminders
 
 import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
@@ -18,13 +21,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.medclock.ui.theme.MedClockTheme
+import com.example.medclock.ui.theme.MedClockIcon
+import com.example.medclock.ui.theme.MedSymbol
 import java.time.LocalTime
 
 private val DEFAULT_REMINDER_TIME: LocalTime = LocalTime.of(8, 0)
@@ -52,7 +56,7 @@ fun ReminderTimePickerDialog(
         confirmButton = {
             TextButton(
                 onClick = { onTimeSelected(formatClockTime(pickerState.hour, pickerState.minute)) },
-                modifier = Modifier.testTag("confirmReminderTime")
+                modifier = Modifier.heightIn(min = 48.dp).testTag("confirmReminderTime")
             ) {
                 Text("OK")
             }
@@ -60,7 +64,7 @@ fun ReminderTimePickerDialog(
         dismissButton = {
             TextButton(
                 onClick = onDismiss,
-                modifier = Modifier.testTag("dismissReminderTime")
+                modifier = Modifier.heightIn(min = 48.dp).testTag("dismissReminderTime")
             ) {
                 Text("Cancel")
             }
@@ -79,30 +83,30 @@ fun ReminderTimeField(
     val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
     var showPicker by rememberSaveable { mutableStateOf(false) }
 
-    Row(
+    Column(
         modifier = modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically
+        verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = label, style = MaterialTheme.typography.labelLarge)
-            Text(
-                text = if (currentTime.isBlank()) "Not set" else displayClockTime(currentTime, is24Hour),
-                style = MaterialTheme.typography.bodyLarge,
-                modifier = Modifier.testTag("$testTag-value")
-            )
-        }
-
+        Text(text = label, style = MaterialTheme.typography.titleSmall)
         OutlinedButton(
             onClick = { showPicker = true },
-            modifier = Modifier.testTag("$testTag-change")
+            modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp).testTag("$testTag-change")
         ) {
-            Text(if (currentTime.isBlank()) "Choose time" else "Change time")
+            MedClockIcon(MedSymbol.Clock)
+            Spacer(Modifier.width(12.dp))
+            Text(
+                text = if (currentTime.isBlank()) "Choose time" else displayClockTime(currentTime, is24Hour),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.weight(1f).testTag("$testTag-value")
+            )
+            MedClockIcon(MedSymbol.Edit)
         }
     }
 
     if (showPicker) {
         ReminderTimePickerDialog(
             initialTime = currentTime,
+            title = "Select ${label.lowercase()}",
             onTimeSelected = { time ->
                 onTimeSelected(time)
                 showPicker = false

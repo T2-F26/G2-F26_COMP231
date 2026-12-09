@@ -1,5 +1,7 @@
 package com.example.medclock.screens
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -23,8 +25,8 @@ fun DeleteMedicationConfirmationDialog(
         title = { Text("Delete medication?") },
         text = {
             Text(
-                "Are you sure you want to delete $medicationName? It will be removed from " +
-                        "your medication list and its future reminders will be cancelled."
+                "$medicationName and its future reminders will be removed.",
+                style = MaterialTheme.typography.bodyLarge
             )
         },
         confirmButton = {
@@ -33,7 +35,7 @@ fun DeleteMedicationConfirmationDialog(
                 colors = ButtonDefaults.textButtonColors(
                     contentColor = MaterialTheme.colorScheme.error
                 ),
-                modifier = Modifier.testTag("confirmDeleteMedication")
+                modifier = Modifier.heightIn(min = 48.dp).testTag("confirmDeleteMedication")
             ) {
                 Text("Delete")
             }
@@ -41,7 +43,7 @@ fun DeleteMedicationConfirmationDialog(
         dismissButton = {
             TextButton(
                 onClick = onCancel,
-                modifier = Modifier.testTag("cancelDeleteMedication")
+                modifier = Modifier.heightIn(min = 48.dp).testTag("cancelDeleteMedication")
             ) {
                 Text("Cancel")
             }

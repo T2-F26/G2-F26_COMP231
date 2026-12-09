@@ -1,7 +1,14 @@
 
-package com.example.medclock.tonmoy
+package com.example.medclock.appointments
 
+import com.example.medclock.data.migratedPreferences
 import android.content.Context
+import android.text.format.DateFormat
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import com.example.medclock.reminders.displayClockTime
+import com.example.medclock.ui.theme.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -19,7 +26,7 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.util.UUID
 
-data class TonmoyAppointment(
+data class UpcomingAppointment(
     val id: String,
     val doctorName: String,
     val date: String,
@@ -38,20 +45,17 @@ data class TonmoyAppointment(
 }
 
 /**
- * Independent appointment storage for Tonmoy's tasks.
+ * Independent appointment storage for the standalone list.
  * Does not modify the original MedClock data.
  */
-class TonmoyAppointmentStore(context: Context) {
+class UpcomingAppointmentStore(context: Context) {
 
     private val preferences =
-        context.applicationContext.getSharedPreferences(
-            "tonmoy_appointment_records",
-            Context.MODE_PRIVATE
-        )
+        migratedPreferences(context, "upcoming_appointment_records")
 
     private val storageKey = "appointments"
 
-    fun getAppointments(): List<TonmoyAppointment> {
+    fun getAppointments(): List<UpcomingAppointment> {
 
         val saved = preferences.getString(
             storageKey,
@@ -67,7 +71,7 @@ class TonmoyAppointmentStore(context: Context) {
 
                     val item = array.getJSONObject(index)
 
-                    TonmoyAppointment(
+                    UpcomingAppointment(
                         id = item.getString("id"),
                         doctorName = item.getString("doctorName"),
                         date = item.getString("date"),
@@ -92,7 +96,7 @@ class TonmoyAppointmentStore(context: Context) {
 
         if (doctorName.isBlank()) return false
 
-        val appointment = TonmoyAppointment(
+        val appointment = UpcomingAppointment(
             id = UUID.randomUUID().toString(),
             doctorName = doctorName.trim(),
             date = date.trim(),
@@ -137,14 +141,14 @@ class TonmoyAppointmentStore(context: Context) {
  * Covers #165, #166, #172, #173.
  */
 @Composable
-fun TonmoyUpcomingAppointmentsScreen(
+fun UpcomingAppointmentsScreen(
     modifier: Modifier = Modifier
 ) {
 
     val context = LocalContext.current
 
     val store = remember(context) {
-        TonmoyAppointmentStore(context)
+        UpcomingAppointmentStore(context)
     }
 
     var appointments by remember(store) {
@@ -195,7 +199,7 @@ fun TonmoyUpcomingAppointmentsScreen(
 
         "list" -> {
 
-            TonmoyUpcomingAppointmentsList(
+            UpcomingAppointmentsList(
                 appointments = upcoming,
                 onAdd = {
 
@@ -430,108 +434,63 @@ fun TonmoyUpcomingAppointmentsScreen(
  * Upcoming appointment list and empty state.
  */
 @Composable
-fun TonmoyUpcomingAppointmentsList(
-    appointments: List<TonmoyAppointment>,
+fun UpcomingAppointmentsList(
+    appointments: List<UpcomingAppointment>,
     onAdd: () -> Unit,
-    onSelect: (TonmoyAppointment) -> Unit,
+    onSelect: (UpcomingAppointment) -> Unit,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement =
-            Arrangement.spacedBy(16.dp)
-    ) {
-
-        Text(
-            "Upcoming Appointments",
-            style = MaterialTheme.typography.headlineMedium
-        )
-
-        Button(
-            onClick = onAdd,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Add New Appointment")
-        }
-
-        OutlinedButton(
-            onClick = onRefresh,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Refresh Appointments")
-        }
-
-        HorizontalDivider()
-
-        if (appointments.isEmpty()) {
-
-            Text(
-                "No upcoming appointments.",
-                style = MaterialTheme.typography.bodyLarge
-            )
-
-            Text(
-                "Tap Add New Appointment to " +
-                        "schedule your first visit.",
-                color =
-                    MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-        } else {
-
-            appointments.forEach { appointment ->
-
-                Card(
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement =
-                            Arrangement.spacedBy(8.dp)
-                    ) {
-
-                        Text(
-                            appointment.doctorName,
-                            style =
-                                MaterialTheme.typography.titleMedium
-                        )
-
-                        Text(
-                            "${appointment.date} at " +
-                                    appointment.time
-                        )
-
-                        Text(
-                            appointment.location.ifBlank {
-                                "Location not specified"
+    val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
+    LaunchedEffect(Unit) { onRefresh() }
+    Column(modifier.fillMaxSize()) {
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item { Text("Appointments", style = MaterialTheme.typography.headlineMedium) }
+            if (appointments.isEmpty()) {
+                item {
+                    OutlinedCard(Modifier.fillMaxWidth(), colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                        Column(Modifier.fillMaxWidth().padding(28.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            MedIconTile(MedSymbol.Calendar)
+                            Text("No upcoming appointments", style = MaterialTheme.typography.titleMedium)
+                        }
+                    }
+                }
+            } else {
+                items(appointments, key = { it.id }) { appointment ->
+                    OutlinedCard(onClick = { onSelect(appointment) }, modifier = Modifier.fillMaxWidth(),
+                        shape = MaterialTheme.shapes.large,
+                        colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            MedIconTile(MedSymbol.Calendar, Modifier.size(56.dp))
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Text(appointment.doctorName, style = MaterialTheme.typography.titleMedium)
+                                Text(displayAppointmentDate(appointment.date), style = MaterialTheme.typography.bodyLarge)
+                                Text(displayClockTime(appointment.time, is24Hour), style = MaterialTheme.typography.titleMedium,
+                                    color = MaterialTheme.colorScheme.primary)
+                                if (appointment.location.isNotBlank()) Text(appointment.location, style = MaterialTheme.typography.bodyLarge)
                             }
-                        )
-
-                        Button(
-                            onClick = {
-                                onSelect(appointment)
-                            }
-                        ) {
-                            Text("View Details")
+                            MedClockIcon(MedSymbol.Chevron, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
                 }
             }
+        }
+        Button(onClick = onAdd, modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp).heightIn(min = 56.dp)) {
+            MedClockIcon(MedSymbol.Add)
+            Spacer(Modifier.width(8.dp))
+            Text("Add Appointment")
         }
     }
 }
 
 @Preview(showBackground = true)
 @Composable
-private fun TonmoyEmptyAppointmentsPreview() {
+private fun EmptyAppointmentsPreview() {
     MaterialTheme {
-        TonmoyUpcomingAppointmentsList(
+        UpcomingAppointmentsList(
             appointments = emptyList(),
             onAdd = {},
             onSelect = {},
@@ -542,11 +501,11 @@ private fun TonmoyEmptyAppointmentsPreview() {
 
 @Preview(showBackground = true)
 @Composable
-private fun TonmoySavedAppointmentsPreview() {
+private fun SavedAppointmentsPreview() {
     MaterialTheme {
-        TonmoyUpcomingAppointmentsList(
+        UpcomingAppointmentsList(
             appointments = listOf(
-                TonmoyAppointment(
+                UpcomingAppointment(
                     id = "preview-1",
                     doctorName = "Dr. Smith",
                     date = "2027-02-12",

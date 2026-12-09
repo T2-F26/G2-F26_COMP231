@@ -1,6 +1,14 @@
-package com.example.medclock.hashi
+package com.example.medclock.appointments
 
+import com.example.medclock.data.migratedPreferences
 import android.Manifest
+import android.app.DatePickerDialog
+import android.text.format.DateFormat
+import androidx.compose.ui.Alignment
+import com.example.medclock.ui.theme.*
+import com.example.medclock.reminders.displayClockTime
+import com.example.medclock.reminders.ReminderTimeField
+import java.time.ZoneId
 import android.app.AlarmManager
 import android.content.Context
 import android.content.Intent
@@ -20,10 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.example.medclock.appointments.AppointmentValidator
 import com.example.medclock.reminders.parseClockTime
-import com.example.medclock.tonmoy.TonmoyAppointment
-import com.example.medclock.tonmoy.TonmoyUpcomingAppointmentsList
 import kotlinx.coroutines.delay
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -31,11 +36,9 @@ import java.time.format.DateTimeFormatter
 import java.util.UUID
 
 // Retain the existing index API for compatibility with previous integrations.
-// The main workflow now enumerates records directly from HashiAppointmentStore.
-class HashiAppointmentIndex(context: Context) {
-    private val preferences = context.applicationContext.getSharedPreferences(
-        "hashi_appointment_index", Context.MODE_PRIVATE
-    )
+// The main workflow now enumerates records directly from AppointmentStore.
+class AppointmentIndex(context: Context) {
+    private val preferences = migratedPreferences(context, "appointment_index")
     fun getIds(): List<String> = preferences.getStringSet("appointment_ids", emptySet())
         ?.toList()?.sorted() ?: emptyList()
     fun addId(id: String): Boolean {
@@ -45,24 +48,24 @@ class HashiAppointmentIndex(context: Context) {
     }
 }
 
-private fun HashiReminderResult.isScheduled(): Boolean =
-    this == HashiReminderResult.SCHEDULED_EXACT || this == HashiReminderResult.SCHEDULED_INEXACT
+private fun AppointmentReminderResult.isScheduled(): Boolean =
+    this == AppointmentReminderResult.SCHEDULED_EXACT || this == AppointmentReminderResult.SCHEDULED_INEXACT
 
-private fun HashiReminderResult.message(): String = when (this) {
-    HashiReminderResult.SCHEDULED_EXACT -> "Appointment reminder scheduled."
-    HashiReminderResult.SCHEDULED_INEXACT -> "Reminder scheduled, but delivery may be delayed. Allow exact alarms for on-time alerts."
-    HashiReminderResult.REMINDER_TIME_PASSED -> "The reminder time has passed. Choose a shorter interval before the visit."
-    HashiReminderResult.APPOINTMENT_NOT_FOUND -> "Appointment not found."
-    HashiReminderResult.INVALID_APPOINTMENT_TIME -> "Invalid appointment date or time."
-    HashiReminderResult.SCHEDULING_FAILED -> "Could not schedule the reminder."
+private fun AppointmentReminderResult.message(): String = when (this) {
+    AppointmentReminderResult.SCHEDULED_EXACT -> "Appointment reminder scheduled."
+    AppointmentReminderResult.SCHEDULED_INEXACT -> "Reminder scheduled, but delivery may be delayed. Allow exact alarms for on-time alerts."
+    AppointmentReminderResult.REMINDER_TIME_PASSED -> "The reminder time has passed. Choose a shorter interval before the visit."
+    AppointmentReminderResult.APPOINTMENT_NOT_FOUND -> "Appointment not found."
+    AppointmentReminderResult.INVALID_APPOINTMENT_TIME -> "Invalid appointment date or time."
+    AppointmentReminderResult.SCHEDULING_FAILED -> "Could not schedule the reminder."
 }
 
 @Composable
-fun HashiAppointmentWorkflowScreen(modifier: Modifier = Modifier) {
+fun AppointmentWorkflowScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val appointmentStore = remember(context) { HashiAppointmentStore(context) }
-    val timingStore = remember(context) { HashiAppointmentTimingStore(context) }
-    val scheduler = remember(context) { HashiAppointmentReminderScheduler(context) }
+    val appointmentStore = remember(context) { AppointmentStore(context) }
+    val timingStore = remember(context) { AppointmentTimingStore(context) }
+    val scheduler = remember(context) { AppointmentReminderScheduler(context) }
     val alarmManager = remember(context) {
         context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
     }
@@ -125,14 +128,16 @@ fun HashiAppointmentWorkflowScreen(modifier: Modifier = Modifier) {
     }
     val selected = records.firstOrNull { it.id == selectedId }
 
+    val screenModifier = modifier.medClockScreenTransition("$screen:$selectedId")
+
     when (screen) {
         "list" -> {
             val upcoming = records.map { record ->
-                TonmoyAppointment(record.id, record.doctor.ifBlank { record.title },
+                UpcomingAppointment(record.id, record.doctor.ifBlank { record.title },
                     record.date, record.time, record.location, record.notes)
             }.filter { it.dateTime()?.let { visit -> !visit.isBefore(now) } ?: false }
                 .sortedBy { it.dateTime() }
-            TonmoyUpcomingAppointmentsList(
+            UpcomingAppointmentsList(
                 appointments = upcoming,
                 onAdd = {
                     doctor = ""; date = ""; time = ""; location = ""; notes = ""
@@ -140,22 +145,38 @@ fun HashiAppointmentWorkflowScreen(modifier: Modifier = Modifier) {
                 },
                 onSelect = { selectedId = it.id; feedback = null; screen = "details" },
                 onRefresh = { records = appointmentStore.getAppointments(); now = LocalDateTime.now() },
-                modifier = modifier
+                modifier = screenModifier
             )
         }
         "add" -> Column(
-            modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = screenModifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text("Add Appointment", style = MaterialTheme.typography.headlineMedium)
             OutlinedTextField(doctor, { doctor = it; feedback = null }, label = { Text("Doctor's name") },
-                singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(date, { date = it; feedback = null }, label = { Text("Date (YYYY-MM-DD)") },
-                placeholder = { Text(LocalDate.now().plusDays(1).toString()) }, singleLine = true, modifier = Modifier.fillMaxWidth())
-            OutlinedTextField(time, { time = it; feedback = null }, label = { Text("Time (HH:mm)") },
-                placeholder = { Text("10:30") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                singleLine = true, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Date", style = MaterialTheme.typography.titleSmall)
+                OutlinedButton(onClick = {
+                    val initial = runCatching { LocalDate.parse(date) }.getOrDefault(LocalDate.now())
+                    DatePickerDialog(context, { _, year, month, day ->
+                        date = LocalDate.of(year, month + 1, day).toString()
+                        feedback = null
+                    }, initial.year, initial.monthValue - 1, initial.dayOfMonth).apply {
+                        datePicker.minDate = LocalDate.now().atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
+                    }.show()
+                }, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
+                    MedClockIcon(MedSymbol.Calendar)
+                    Spacer(Modifier.width(12.dp))
+                    Text(if (date.isBlank()) "Choose date" else displayAppointmentDate(date),
+                        style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                    MedClockIcon(MedSymbol.Edit)
+                }
+            }
+            ReminderTimeField(currentTime = time, onTimeSelected = { time = it; feedback = null },
+                label = "Appointment time", testTag = "appointmentTime")
             OutlinedTextField(location, { location = it; feedback = null }, label = { Text("Location") },
-                singleLine = true, modifier = Modifier.fillMaxWidth())
+                singleLine = true, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp))
             OutlinedTextField(notes, { notes = it }, label = { Text("Notes (optional)") },
                 minLines = 2, modifier = Modifier.fillMaxWidth())
             feedback?.let { Text(it, color = MaterialTheme.colorScheme.error) }
@@ -172,7 +193,7 @@ fun HashiAppointmentWorkflowScreen(modifier: Modifier = Modifier) {
                 if (!visit.isAfter(LocalDateTime.now())) {
                     feedback = "Choose a future appointment date and time."; return@Button
                 }
-                val record = HashiAppointment(
+                val record = Appointment(
                     id = UUID.randomUUID().toString(), title = doctor.trim(),
                     date = visit.toLocalDate().toString(),
                     time = visit.toLocalTime().format(DateTimeFormatter.ofPattern("HH:mm")),
@@ -188,42 +209,50 @@ fun HashiAppointmentWorkflowScreen(modifier: Modifier = Modifier) {
                 feedback = scheduler.scheduleReminder(record.id).message()
                 alarmRevision++
                 askNotifications()
-            }, modifier = Modifier.fillMaxWidth()) { Text("Save Appointment") }
-            OutlinedButton(onClick = { backToList() }, modifier = Modifier.fillMaxWidth()) { Text("Cancel") }
+            }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Save Appointment") }
+            OutlinedButton(onClick = { backToList() }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Cancel") }
         }
         "details" -> {
-            HashiAppointmentDetailsContent(appointment = selected, onBack = { backToList() }, modifier = modifier,
+            AppointmentDetailsContent(appointment = selected, onBack = { backToList() }, modifier = screenModifier,
                 reminderContent = {
                     if (selected != null) {
                         val minutes = timingStore.getLeadTime(selected.id)
                         val reminderTime = timingStore.calculateReminderTime(selected, minutes)
                         // Read on every clock tick or scheduling operation to reflect delivered alarms.
                         val active = remember(now, alarmRevision, selected.id) { scheduler.isReminderScheduled(selected.id) }
-                        Text("Reminder", style = MaterialTheme.typography.titleLarge)
-                        Text("$minutes minutes before the appointment")
-                        reminderTime?.let { Text("Alert time: " + it.format(DateTimeFormatter.ofPattern("MMM d, yyyy 'at' HH:mm"))) }
-                        Text(if (active) "Reminder scheduled" else "No pending reminder")
-                        if (!notificationsGranted) {
-                            Text("Notifications are not allowed. Reminders cannot appear.")
-                            OutlinedButton(onClick = { askNotifications() }, modifier = Modifier.fillMaxWidth()) { Text("Allow Notifications") }
-                            TextButton(onClick = {
-                                runCatching { context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)) }
-                            }) { Text("Open Notification Settings") }
+                        MedSectionCard("Reminder", MedSymbol.Bell) {
+                            Text(if (minutes % 1440 == 0) "${minutes / 1440} day(s) before" else if (minutes % 60 == 0) "${minutes / 60} hour(s) before" else "$minutes min before",
+                                style = MaterialTheme.typography.titleLarge)
+                            reminderTime?.let {
+                                val alertTime = displayClockTime(it.toLocalTime().format(DateTimeFormatter.ofPattern("HH:mm")), DateFormat.is24HourFormat(context))
+                                Text("Alert: ${displayAppointmentDate(it.toLocalDate().toString())}, $alertTime")
+                            }
+                            Text(if (active) "Scheduled" else "No pending reminder",
+                                color = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (!notificationsGranted) {
+                                Text("Notifications are off.", color = MaterialTheme.colorScheme.error)
+                                OutlinedButton(onClick = { askNotifications() }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Allow Notifications") }
+                                TextButton(onClick = {
+                                    runCatching { context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)) }
+                                }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Notification Settings") }
+                            }
+                            if (!exactGranted) {
+                                Text("Android may delay alerts.", color = MaterialTheme.colorScheme.error)
+                                OutlinedButton(onClick = {
+                                    runCatching { exactSettings.launch(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}"))) }
+                                        .onFailure { feedback = "Open Android settings and allow alarms and reminders for MedClock." }
+                                }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Allow On-Time Alarms") }
+                            }
+                            Button(onClick = { feedback = null; screen = "timing" }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Change Reminder") }
+                            if (!active) {
+                                OutlinedButton(onClick = {
+                                    feedback = scheduler.scheduleReminder(selected.id).message()
+                                    alarmRevision++
+                                    askNotifications()
+                                }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Schedule Reminder") }
+                            }
+                            feedback?.takeUnless { active && it == "Appointment reminder scheduled." }?.let { Text(it) }
                         }
-                        if (!exactGranted) {
-                            Text("Exact alarm access is off. Android may delay alerts.")
-                            OutlinedButton(onClick = {
-                                runCatching { exactSettings.launch(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}"))) }
-                                    .onFailure { feedback = "Open Android settings and allow alarms and reminders for MedClock." }
-                            }, modifier = Modifier.fillMaxWidth()) { Text("Allow On-Time Alarms") }
-                        }
-                        Button(onClick = { feedback = null; screen = "timing" }, modifier = Modifier.fillMaxWidth()) { Text("Set Reminder Timing") }
-                        OutlinedButton(onClick = {
-                            feedback = scheduler.scheduleReminder(selected.id).message()
-                            alarmRevision++
-                            askNotifications()
-                        }, modifier = Modifier.fillMaxWidth()) { Text("Schedule Reminder") }
-                        feedback?.let { Text(it) }
                     }
                 })
         }
@@ -231,7 +260,7 @@ fun HashiAppointmentWorkflowScreen(modifier: Modifier = Modifier) {
             if (selected == null) {
                 LaunchedEffect(Unit) { backToList() }
             } else {
-                HashiAppointmentReminderTimingContent(
+                AppointmentReminderTimingContent(
                     appointment = selected,
                     initialMinutes = timingStore.getLeadTime(selected.id),
                     onSave = { minutes ->
@@ -257,7 +286,7 @@ fun HashiAppointmentWorkflowScreen(modifier: Modifier = Modifier) {
                         }
                     },
                     onCancel = { feedback = null; screen = "details" },
-                    modifier = modifier
+                    modifier = screenModifier
                 )
             }
         }

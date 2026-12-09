@@ -2,9 +2,9 @@ package com.example.medclock.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -46,16 +46,12 @@ fun EditMedicationDetailsScreen(
         modifier = modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Text(
-            text = "Edit medication",
-            style = MaterialTheme.typography.headlineSmall
-        )
-        Text(
-            text = "Change the name, dosage, or dosage unit, then save.",
-            style = MaterialTheme.typography.bodyMedium
+            text = "Edit Medication",
+            style = MaterialTheme.typography.headlineMedium
         )
 
         MedicationFormFields(
@@ -68,28 +64,15 @@ fun EditMedicationDetailsScreen(
             errors = errors
         )
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            OutlinedButton(
-                onClick = onCancel,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("cancelEditMedication")
-            ) {
-                Text("Cancel")
-            }
-            Button(
-                onClick = { onSave(name.trim(), dosage.trim(), dosageUnit) },
-                enabled = hasChanges,
-                modifier = Modifier
-                    .weight(1f)
-                    .testTag("saveEditMedication")
-            ) {
-                Text("Save changes")
-            }
-        }
+        Button(
+            onClick = { onSave(name.trim(), dosage.trim(), dosageUnit) },
+            enabled = hasChanges,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("saveEditMedication")
+        ) { Text("Save changes") }
+        OutlinedButton(
+            onClick = onCancel,
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("cancelEditMedication")
+        ) { Text("Cancel") }
     }
 }
 

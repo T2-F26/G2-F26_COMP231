@@ -1,6 +1,7 @@
 
-package com.example.medclock.hashi
+package com.example.medclock.reminders
 
+import com.example.medclock.data.migratedPreferences
 import android.content.Context
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -16,13 +17,13 @@ import androidx.compose.ui.unit.dp
 import org.json.JSONArray
 import org.json.JSONObject
 
-data class HashiReminderDose(
+data class ReminderDose(
     val time: String,
     val quantity: Double,
     val unit: String
 )
 
-private data class HashiDoseInput(
+private data class ReminderDoseInput(
     val time: String = "",
     val quantity: String = "",
     val unit: String = "tablets"
@@ -32,13 +33,10 @@ private data class HashiDoseInput(
  * Independent reminder storage for issue #124.
  * Does not modify existing MedClock medication records.
  */
-class HashiReminderPlanStore(context: Context) {
+class ReminderPlanStore(context: Context) {
 
     private val preferences =
-        context.applicationContext.getSharedPreferences(
-            "hashi_reminder_plans",
-            Context.MODE_PRIVATE
-        )
+        migratedPreferences(context, "medication_reminder_plans")
 
     private fun key(medicationId: String): String {
         return "plan_$medicationId"
@@ -56,7 +54,7 @@ class HashiReminderPlanStore(context: Context) {
     fun validate(
         medicationId: String,
         medicationUnit: String,
-        doses: List<HashiReminderDose>
+        doses: List<ReminderDose>
     ): String? {
 
         if (medicationId.isBlank()) {
@@ -108,7 +106,7 @@ class HashiReminderPlanStore(context: Context) {
     fun savePlan(
         medicationId: String,
         medicationUnit: String,
-        doses: List<HashiReminderDose>
+        doses: List<ReminderDose>
     ): Boolean {
 
         if (validate(
@@ -139,7 +137,7 @@ class HashiReminderPlanStore(context: Context) {
 
     fun loadPlan(
         medicationId: String
-    ): List<HashiReminderDose> {
+    ): List<ReminderDose> {
 
         if (medicationId.isBlank()) {
             return emptyList()
@@ -156,7 +154,7 @@ class HashiReminderPlanStore(context: Context) {
             (0 until array.length()).map { index ->
                 val item = array.getJSONObject(index)
 
-                HashiReminderDose(
+                ReminderDose(
                     time = item.getString("time"),
                     quantity = item.getDouble("quantity"),
                     unit = item.getString("unit")
@@ -167,11 +165,11 @@ class HashiReminderPlanStore(context: Context) {
 }
 
 @Composable
-fun HashiReminderSaveScreen(
+fun ReminderSaveScreen(
     medicationId: String,
     medicationName: String,
     medicationUnit: String,
-    onSaved: (List<HashiReminderDose>) -> Unit,
+    onSaved: (List<ReminderDose>) -> Unit,
     onCancel: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -179,24 +177,24 @@ fun HashiReminderSaveScreen(
     val context = LocalContext.current
 
     val store = remember(context) {
-        HashiReminderPlanStore(context)
+        ReminderPlanStore(context)
     }
 
     val inputs = remember(medicationId) {
-        mutableStateListOf<HashiDoseInput>().apply {
+        mutableStateListOf<ReminderDoseInput>().apply {
 
             val saved = store.loadPlan(medicationId)
 
             if (saved.isEmpty()) {
                 add(
-                    HashiDoseInput(
+                    ReminderDoseInput(
                         unit = medicationUnit
                     )
                 )
             } else {
                 addAll(
                     saved.map { dose ->
-                        HashiDoseInput(
+                        ReminderDoseInput(
                             time = dose.time,
                             quantity = dose.quantity.toString(),
                             unit = dose.unit
@@ -290,7 +288,7 @@ fun HashiReminderSaveScreen(
         OutlinedButton(
             onClick = {
                 inputs.add(
-                    HashiDoseInput(unit = medicationUnit)
+                    ReminderDoseInput(unit = medicationUnit)
                 )
             }
         ) {
@@ -316,7 +314,7 @@ fun HashiReminderSaveScreen(
                     if (quantity == null) {
                         null
                     } else {
-                        HashiReminderDose(
+                        ReminderDose(
                             time = input.time.trim(),
                             quantity = quantity,
                             unit = input.unit.trim()
@@ -369,9 +367,9 @@ fun HashiReminderSaveScreen(
 
 @Preview(showBackground = true)
 @Composable
-private fun HashiReminderSavePreview() {
+private fun ReminderSavePreview() {
     MaterialTheme {
-        HashiReminderSaveScreen(
+        ReminderSaveScreen(
             medicationId = "preview-medication",
             medicationName = "Example Medication",
             medicationUnit = "tablets",

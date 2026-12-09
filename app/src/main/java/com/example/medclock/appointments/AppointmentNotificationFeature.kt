@@ -1,5 +1,8 @@
-package com.example.medclock.hashi
+package com.example.medclock.appointments
 
+import com.example.medclock.data.migratedPreferences
+import com.example.medclock.data.cancelLegacyAppointmentAlarm
+import com.example.medclock.data.appointmentNotificationChannelId
 import android.Manifest
 import android.app.AlarmManager
 import android.app.Notification
@@ -18,17 +21,14 @@ import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
 
-private const val HASHI_REMINDER_ACTION =
-    "com.example.medclock.hashi.APPOINTMENT_REMINDER"
-
-private const val HASHI_CHANNEL_ID =
-    "hashi_appointment_reminders"
+private const val APPOINTMENT_REMINDER_ACTION =
+    "com.example.medclock.appointments.APPOINTMENT_REMINDER"
 
 private const val EXTRA_APPOINTMENT_ID =
-    "hashi_appointment_id"
+    "appointment_id"
 
 private const val EXTRA_REMINDER_TIME =
-    "hashi_reminder_time"
+    "appointment_reminder_time"
 
 private const val REGISTRY_KEY = "scheduled_appointment_ids"
 
@@ -36,7 +36,7 @@ private const val REGISTRY_KEY = "scheduled_appointment_ids"
  * Results returned when attempting to schedule
  * an appointment reminder.
  */
-enum class HashiReminderResult {
+enum class AppointmentReminderResult {
     SCHEDULED_EXACT,
     SCHEDULED_INEXACT,
     APPOINTMENT_NOT_FOUND,
@@ -50,7 +50,7 @@ enum class HashiReminderResult {
  * appointment date, time, and chosen lead time.
  */
 private fun appointmentReminderMillis(
-    appointment: HashiAppointment,
+    appointment: Appointment,
     minutesBefore: Int
 ): Long? {
 
@@ -77,7 +77,7 @@ private fun appointmentReminderMillis(
  * reminder alarms independently of medication
  * reminders.
  */
-class HashiAppointmentReminderScheduler(
+class AppointmentReminderScheduler(
     context: Context
 ) {
 
@@ -90,16 +90,13 @@ class HashiAppointmentReminderScheduler(
         ) as AlarmManager
 
     private val appointmentStore =
-        HashiAppointmentStore(appContext)
+        AppointmentStore(appContext)
 
     private val timingStore =
-        HashiAppointmentTimingStore(appContext)
+        AppointmentTimingStore(appContext)
 
     private val registry =
-        appContext.getSharedPreferences(
-            "hashi_appointment_alarm_registry",
-            Context.MODE_PRIVATE
-        )
+        migratedPreferences(appContext, "appointment_alarm_registry")
 
     /**
      * Schedule the reminder for one appointment.
@@ -110,11 +107,11 @@ class HashiAppointmentReminderScheduler(
      */
     fun scheduleReminder(
         appointmentId: String
-    ): HashiReminderResult {
+    ): AppointmentReminderResult {
 
         val appointment =
             appointmentStore.getAppointment(appointmentId)
-                ?: return HashiReminderResult.APPOINTMENT_NOT_FOUND
+                ?: return AppointmentReminderResult.APPOINTMENT_NOT_FOUND
 
         val minutesBefore =
             timingStore.getLeadTime(appointmentId)
@@ -122,18 +119,18 @@ class HashiAppointmentReminderScheduler(
         val reminderTime = appointmentReminderMillis(
             appointment,
             minutesBefore
-        ) ?: return HashiReminderResult.INVALID_APPOINTMENT_TIME
+        ) ?: return AppointmentReminderResult.INVALID_APPOINTMENT_TIME
 
         if (reminderTime <= System.currentTimeMillis()) {
             cancelReminder(appointmentId)
-            return HashiReminderResult.REMINDER_TIME_PASSED
+            return AppointmentReminderResult.REMINDER_TIME_PASSED
         }
 
         val pendingIntent = createPendingIntent(
             appointmentId = appointmentId,
             reminderTime = reminderTime,
             create = true
-        ) ?: return HashiReminderResult.SCHEDULING_FAILED
+        ) ?: return AppointmentReminderResult.SCHEDULING_FAILED
 
         val exactAllowed =
             Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
@@ -188,19 +185,19 @@ class HashiAppointmentReminderScheduler(
         }.isSuccess
 
         if (!scheduled) {
-            return HashiReminderResult.SCHEDULING_FAILED
+            return AppointmentReminderResult.SCHEDULING_FAILED
         }
 
         if (!rememberScheduledId(appointmentId)) {
             alarmManager.cancel(pendingIntent)
             pendingIntent.cancel()
-            return HashiReminderResult.SCHEDULING_FAILED
+            return AppointmentReminderResult.SCHEDULING_FAILED
         }
 
         return if (exactAllowed) {
-            HashiReminderResult.SCHEDULED_EXACT
+            AppointmentReminderResult.SCHEDULED_EXACT
         } else {
-            HashiReminderResult.SCHEDULED_INEXACT
+            AppointmentReminderResult.SCHEDULED_INEXACT
         }
     }
 
@@ -220,6 +217,7 @@ class HashiAppointmentReminderScheduler(
             return false
         }
 
+        cancelLegacyAppointmentAlarm(appContext, appointmentId)
         val pendingIntent = createPendingIntent(
             appointmentId = appointmentId,
             reminderTime = 0L,
@@ -247,14 +245,15 @@ class HashiAppointmentReminderScheduler(
             )?.toSet() ?: emptySet()
 
         appointmentIds.forEach { appointmentId ->
+            cancelLegacyAppointmentAlarm(appContext, appointmentId)
 
             val result = scheduleReminder(appointmentId)
 
             when (result) {
 
-                HashiReminderResult.APPOINTMENT_NOT_FOUND,
-                HashiReminderResult.INVALID_APPOINTMENT_TIME,
-                HashiReminderResult.REMINDER_TIME_PASSED -> {
+                AppointmentReminderResult.APPOINTMENT_NOT_FOUND,
+                AppointmentReminderResult.INVALID_APPOINTMENT_TIME,
+                AppointmentReminderResult.REMINDER_TIME_PASSED -> {
                     cancelReminder(appointmentId)
                 }
 
@@ -271,13 +270,13 @@ class HashiAppointmentReminderScheduler(
 
         val intent = Intent(
             appContext,
-            HashiAppointmentReminderReceiver::class.java
+            AppointmentReminderReceiver::class.java
         ).apply {
 
-            action = HASHI_REMINDER_ACTION
+            action = APPOINTMENT_REMINDER_ACTION
 
             data = Uri.Builder()
-                .scheme("medclock-hashi")
+                .scheme("medclock-appointment")
                 .authority("appointment")
                 .appendPath(appointmentId)
                 .build()
@@ -354,7 +353,7 @@ class HashiAppointmentReminderScheduler(
  * Receives an appointment alarm and shows
  * the appointment notification.
  */
-class HashiAppointmentReminderReceiver :
+class AppointmentReminderReceiver :
     BroadcastReceiver() {
 
     override fun onReceive(
@@ -362,7 +361,7 @@ class HashiAppointmentReminderReceiver :
         intent: Intent
     ) {
 
-        if (intent.action != HASHI_REMINDER_ACTION) {
+        if (intent.action != APPOINTMENT_REMINDER_ACTION) {
             return
         }
 
@@ -374,12 +373,12 @@ class HashiAppointmentReminderReceiver :
             intent.getLongExtra(EXTRA_REMINDER_TIME, -1L)
 
         val appointment =
-            HashiAppointmentStore(context)
+            AppointmentStore(context)
                 .getAppointment(appointmentId)
                 ?: return
 
         val minutesBefore =
-            HashiAppointmentTimingStore(context)
+            AppointmentTimingStore(context)
                 .getLeadTime(appointmentId)
 
         val expectedReminderTime =
@@ -395,7 +394,7 @@ class HashiAppointmentReminderReceiver :
         }
 
         // Ignore cancelled or duplicate broadcasts. Consume the registry entry once.
-        val scheduler = HashiAppointmentReminderScheduler(context)
+        val scheduler = AppointmentReminderScheduler(context)
         if (!scheduler.isReminderScheduled(appointmentId)) return
         if (!scheduler.cancelReminder(appointmentId)) return
 
@@ -415,12 +414,13 @@ class HashiAppointmentReminderReceiver :
                 Context.NOTIFICATION_SERVICE
             ) as NotificationManager
 
+        val channelId = appointmentNotificationChannelId(context)
         if (Build.VERSION.SDK_INT >=
             Build.VERSION_CODES.O
         ) {
 
             val channel = NotificationChannel(
-                HASHI_CHANNEL_ID,
+                channelId,
                 "Appointment Reminders",
                 NotificationManager.IMPORTANCE_HIGH
             )
@@ -455,7 +455,7 @@ class HashiAppointmentReminderReceiver :
 
                 Notification.Builder(
                     context,
-                    HASHI_CHANNEL_ID
+                    channelId
                 )
 
             } else {
@@ -495,7 +495,7 @@ class HashiAppointmentReminderReceiver :
  * Restores appointment alarms after a restart,
  * app update, or relevant scheduling change.
  */
-class HashiAppointmentReminderBootReceiver :
+class AppointmentReminderBootReceiver :
     BroadcastReceiver() {
 
     override fun onReceive(
@@ -517,7 +517,7 @@ class HashiAppointmentReminderBootReceiver :
 
         if (supportedAction) {
 
-            HashiAppointmentReminderScheduler(context)
+            AppointmentReminderScheduler(context)
                 .restoreReminders()
         }
     }

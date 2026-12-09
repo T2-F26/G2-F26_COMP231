@@ -6,9 +6,13 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.medclock.ui.theme.MedClockIcon
+import com.example.medclock.ui.theme.MedSectionCard
+import com.example.medclock.ui.theme.MedSymbol
 import com.example.medclock.data.DailyMedicationDose
 import com.example.medclock.data.SavedMedication
 import com.example.medclock.reminders.ReminderTimeField
@@ -38,39 +42,54 @@ fun MedicationScheduleEditScreen(
     } else null
 
     Column(
-        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text("Daily Medication Schedule", style = MaterialTheme.typography.headlineSmall)
-        Text("${medication.name} — ${medication.dosage}")
-        Text("Enter the dose times and quantities from your existing instructions. Quantities must use ${medication.supplyUnit}.")
+        Text("Daily Schedule", style = MaterialTheme.typography.headlineMedium)
+        Text("${medication.name} — ${medication.dosage}", style = MaterialTheme.typography.titleMedium)
+        Text("Use your prescribed dose instructions.")
         drafts.forEachIndexed { index, draft ->
-            Card(modifier = Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Dose ${index + 1}", style = MaterialTheme.typography.titleMedium)
-                    ReminderTimeField(
-                        currentTime = draft.time,
-                        onTimeSelected = { time -> drafts[index] = drafts[index].copy(time = time); error = null },
-                        label = "Dose time",
-                        testTag = "doseTime$index"
-                    )
-                    OutlinedTextField(
-                        value = draft.quantity,
-                        onValueChange = { drafts[index] = drafts[index].copy(quantity = it); error = null },
-                        label = { Text("Dose quantity (${medication.supplyUnit})") },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    TextButton(onClick = { drafts.removeAt(index); error = null }) { Text("Remove Dose") }
-                }
+            MedSectionCard("Dose ${index + 1}", MedSymbol.Clock) {
+                ReminderTimeField(
+                    currentTime = draft.time,
+                    onTimeSelected = { time -> drafts[index] = drafts[index].copy(time = time); error = null },
+                    label = "Dose time",
+                    testTag = "doseTime$index"
+                )
+                OutlinedTextField(
+                    value = draft.quantity,
+                    onValueChange = { drafts[index] = drafts[index].copy(quantity = it); error = null },
+                    label = { Text("Quantity (${medication.supplyUnit})") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                TextButton(
+                    onClick = { drafts.removeAt(index); error = null },
+                    modifier = Modifier.align(Alignment.End).heightIn(min = 48.dp),
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) { Text("Remove Dose") }
             }
         }
-        OutlinedButton(onClick = { drafts.add(DoseDraft()); error = null }) { Text("+ Add Dose") }
-        Text(total?.let { "Total daily quantity: $it ${medication.supplyUnit}" } ?: "Total daily quantity: Not recorded")
+        OutlinedButton(
+            onClick = { drafts.add(DoseDraft()); error = null },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
+        ) {
+            MedClockIcon(MedSymbol.Add)
+            Spacer(Modifier.width(8.dp))
+            Text("Add Dose")
+        }
+        Surface(color = MaterialTheme.colorScheme.primaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            shape = MaterialTheme.shapes.large, modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Total daily quantity", style = MaterialTheme.typography.titleMedium)
+                Text(total?.let { "${if (it % 1.0 == 0.0 && it < Long.MAX_VALUE.toDouble()) it.toLong().toString() else it.toString()} ${medication.supplyUnit}" } ?: "Not recorded",
+                    style = MaterialTheme.typography.headlineSmall)
+            }
+        }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedButton(onClick = onCancel, modifier = Modifier.weight(1f)) { Text("Cancel") }
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
                 onClick = {
                     val times = drafts.map { it.time.trim() }
@@ -89,8 +108,9 @@ fun MedicationScheduleEditScreen(
                     if (errors.isNotEmpty()) error = errors.joinToString("\n")
                     else onSave(drafts.map { DailyMedicationDose(it.time.trim(), it.quantity.trim().toDouble(), medication.supplyUnit) })
                 },
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
             ) { Text("Save Schedule") }
+            OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Cancel") }
         }
     }
 }
@@ -109,28 +129,27 @@ fun MedicationReminderTimesScreen(
     }
     var error by remember { mutableStateOf<String?>(null) }
     Column(
-        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Text("Medication Reminder Times", style = MaterialTheme.typography.headlineSmall)
-        Text(medication.name)
-        Text("Adjust alert times without changing the recorded dose schedule.")
+        Text("Reminder Times", style = MaterialTheme.typography.headlineMedium)
+        Text(medication.name, style = MaterialTheme.typography.titleMedium)
+        Text("Dose times stay unchanged.")
         medication.doseTimes.forEachIndexed { index, doseTime ->
-            Card(Modifier.fillMaxWidth()) {
-                Column(Modifier.padding(12.dp)) {
-                    Text("Scheduled dose: $doseTime")
-                    ReminderTimeField(
-                        currentTime = times[doseTime].orEmpty(),
-                        onTimeSelected = { times[doseTime] = it; error = null },
-                        testTag = "alertTime$index"
-                    )
-                    TextButton(onClick = { times[doseTime] = doseTime; error = null }) { Text("Use dose time") }
-                }
+            MedSectionCard("Dose: $doseTime", MedSymbol.Bell) {
+                ReminderTimeField(
+                    currentTime = times[doseTime].orEmpty(),
+                    onTimeSelected = { times[doseTime] = it; error = null },
+                    testTag = "alertTime$index"
+                )
+                TextButton(
+                    onClick = { times[doseTime] = doseTime; error = null },
+                    modifier = Modifier.align(Alignment.End).heightIn(min = 48.dp)
+                ) { Text("Use dose time") }
             }
         }
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedButton(onClick = onCancel, modifier = Modifier.weight(1f)) { Text("Cancel") }
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
                 enabled = medication.doseTimes.isNotEmpty(),
                 onClick = {
@@ -140,8 +159,9 @@ fun MedicationReminderTimesScreen(
                     else if (values.distinct().size != values.size) error = "Reminder times must not repeat."
                     else onSave(times.toMap())
                 },
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
             ) { Text("Save Reminders") }
+            OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Cancel") }
         }
     }
 }

@@ -1,5 +1,5 @@
 
-package com.example.medclock.tonmoy
+package com.example.medclock.screens
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -12,7 +12,7 @@ import androidx.compose.ui.unit.dp
 import com.example.medclock.data.SavedMedication
 
 /**
- * Tonmoy's medication details and edit interface.
+ * Medication details and edit interface.
  *
  * Related task:
  * #126 - Add an Edit button to medication details.
@@ -24,7 +24,7 @@ import com.example.medclock.data.SavedMedication
  * The calling screen provides the save operation.
  */
 @Composable
-fun TonmoyMedicationEditFeature(
+fun MedicationEditFeature(
     medication: SavedMedication,
     onSave: (
         medicationId: String,
@@ -229,20 +229,20 @@ fun TonmoyMedicationEditFeature(
 }
 
 /**
- * Preview for Tonmoy's medication edit feature.
+ * Preview for the medication edit feature.
  *
  * The sample save callback updates the preview UI,
  * but does not write to the medication database.
  */
 @Preview(showBackground = true)
 @Composable
-private fun TonmoyMedicationEditPreview() {
+private fun MedicationEditPreview() {
 
     MaterialTheme {
 
-        TonmoyMedicationEditFeature(
+        MedicationEditFeature(
             medication = SavedMedication(
-                id = "tonmoy-preview-1",
+                id = "medication-preview-1",
                 name = "Paracetamol",
                 dosage = "500 mg",
                 doseTimes = listOf(

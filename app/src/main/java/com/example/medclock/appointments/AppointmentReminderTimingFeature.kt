@@ -1,7 +1,14 @@
 
-package com.example.medclock.hashi
+package com.example.medclock.appointments
 
+import com.example.medclock.data.migratedPreferences
 import android.content.Context
+import android.text.format.DateFormat
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
+import com.example.medclock.ui.theme.*
+import com.example.medclock.reminders.displayClockTime
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -24,13 +31,10 @@ import java.time.format.DateTimeFormatter
  * Does not modify existing MedClock medication records,
  * medication reminders, or appointment records.
  */
-class HashiAppointmentTimingStore(context: Context) {
+class AppointmentTimingStore(context: Context) {
 
     private val preferences =
-        context.applicationContext.getSharedPreferences(
-            "hashi_appointment_reminder_timing",
-            Context.MODE_PRIVATE
-        )
+        migratedPreferences(context, "appointment_reminder_timing")
 
     private fun key(appointmentId: String): String {
         return "lead_minutes_$appointmentId"
@@ -90,7 +94,7 @@ class HashiAppointmentTimingStore(context: Context) {
      * Reminder: 10:00 AM
      */
     fun calculateReminderTime(
-        appointment: HashiAppointment,
+        appointment: Appointment,
         minutesBefore: Int
     ): LocalDateTime? {
 
@@ -115,7 +119,7 @@ class HashiAppointmentTimingStore(context: Context) {
  * timing setting.
  */
 @Composable
-fun HashiAppointmentReminderTimingScreen(
+fun AppointmentReminderTimingScreen(
     appointmentId: String,
     onSaved: (Int) -> Unit,
     onCancel: () -> Unit,
@@ -125,11 +129,11 @@ fun HashiAppointmentReminderTimingScreen(
     val context = LocalContext.current
 
     val timingStore = remember(context) {
-        HashiAppointmentTimingStore(context)
+        AppointmentTimingStore(context)
     }
 
     val appointmentStore = remember(context) {
-        HashiAppointmentStore(context)
+        AppointmentStore(context)
     }
 
     val appointment = remember(
@@ -161,7 +165,7 @@ fun HashiAppointmentReminderTimingScreen(
 
     } else {
 
-        HashiAppointmentReminderTimingContent(
+        AppointmentReminderTimingContent(
             appointment = appointment,
             initialMinutes = timingStore.getLeadTime(
                 appointment.id
@@ -192,8 +196,8 @@ fun HashiAppointmentReminderTimingScreen(
  * Cancel does not modify stored settings.
  */
 @Composable
-fun HashiAppointmentReminderTimingContent(
-    appointment: HashiAppointment,
+fun AppointmentReminderTimingContent(
+    appointment: Appointment,
     initialMinutes: Int,
     onSave: (Int) -> Boolean,
     onCancel: () -> Unit,
@@ -246,94 +250,32 @@ fun HashiAppointmentReminderTimingContent(
         }.getOrNull()
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
-        verticalArrangement =
-            Arrangement.spacedBy(12.dp)
-    ) {
-
-        Text(
-            "Appointment Reminder Timing",
-            style = MaterialTheme.typography.headlineSmall
-        )
-
-        Text("Appointment: ${appointment.title}")
-
-        Text(
-            "Date: ${appointment.date}"
-        )
-
-        Text(
-            "Time: ${appointment.time}"
-        )
-
-        HorizontalDivider()
-
-        Text(
-            "When should we remind you?",
-            style = MaterialTheme.typography.titleMedium
-        )
-
-        standardOptions.forEach { option ->
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment =
-                    androidx.compose.ui.Alignment.CenterVertically
-            ) {
-
-                RadioButton(
-                    selected = selectedOption == option.first,
-                    onClick = {
-                        selectedOption = option.first
-                        error = null
-                    }
-                )
-
-                Text(option.second)
+    val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Reminder Timing", style = MaterialTheme.typography.headlineMedium)
+        MedSectionCard(appointment.doctor.ifBlank { appointment.title }, MedSymbol.Calendar) {
+            Text("${displayAppointmentDate(appointment.date)}, ${displayClockTime(appointment.time, is24Hour)}",
+                style = MaterialTheme.typography.bodyLarge)
+        }
+        Text("Remind me", style = MaterialTheme.typography.titleLarge)
+        (standardOptions + (-1 to "Custom")).forEach { option ->
+            val selected = selectedOption == option.first
+            OutlinedCard(modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.outlinedCardColors(containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)) {
+                Row(Modifier.fillMaxWidth().selectable(selected = selected, role = Role.RadioButton,
+                    onClick = { selectedOption = option.first; error = null }).heightIn(min = 56.dp).padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    RadioButton(selected = selected, onClick = null)
+                    Text(option.second, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+                }
             }
         }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment =
-                androidx.compose.ui.Alignment.CenterVertically
-        ) {
-
-            RadioButton(
-                selected = selectedOption == -1,
-                onClick = {
-                    selectedOption = -1
-                    error = null
-                }
-            )
-
-            Text("Custom reminder time")
-        }
-
         if (selectedOption == -1) {
-
-            OutlinedTextField(
-                value = customMinutes,
-                onValueChange = {
-                    customMinutes = it
-                    error = null
-                },
-                label = {
-                    Text("Minutes before appointment")
-                },
-                supportingText = {
-                    Text("Enter 1 to 10080 minutes")
-                },
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Number
-                ),
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true
-            )
+            OutlinedTextField(value = customMinutes, onValueChange = { customMinutes = it; error = null },
+                label = { Text("Minutes before") }, supportingText = { Text("1 minute to 7 days") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.fillMaxWidth(), singleLine = true)
         }
 
         val chosenMinutes = if (
@@ -355,19 +297,11 @@ fun HashiAppointmentReminderTimingContent(
                     chosenMinutes.toLong()
                 )
 
-            Text(
-                "Reminder will be scheduled for:",
-                style = MaterialTheme.typography.labelLarge
-            )
-
-            Text(
-                reminderTime.format(
-                    DateTimeFormatter.ofPattern(
-                        "MMM d, yyyy 'at' h:mm a"
-                    )
-                ),
-                style = MaterialTheme.typography.bodyLarge
-            )
+            MedSectionCard("Alert time", MedSymbol.Bell) {
+                Text(displayAppointmentDate(reminderTime.toLocalDate().toString()), style = MaterialTheme.typography.bodyLarge)
+                Text(displayClockTime(reminderTime.toLocalTime().format(DateTimeFormatter.ofPattern("HH:mm")), is24Hour),
+                    style = MaterialTheme.typography.titleLarge)
+            }
         }
 
         error?.let { message ->
@@ -421,14 +355,14 @@ fun HashiAppointmentReminderTimingContent(
                     }
                 }
             },
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
         ) {
-            Text("Save Reminder Timing")
+            Text("Save Reminder")
         }
 
         OutlinedButton(
             onClick = onCancel,
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
         ) {
             Text("Cancel")
         }
@@ -442,12 +376,12 @@ fun HashiAppointmentReminderTimingContent(
  */
 @Preview(showBackground = true)
 @Composable
-private fun HashiAppointmentReminderTimingPreview() {
+private fun AppointmentReminderTimingPreview() {
 
     MaterialTheme {
 
-        HashiAppointmentReminderTimingContent(
-            appointment = HashiAppointment(
+        AppointmentReminderTimingContent(
+            appointment = Appointment(
                 id = "preview-appointment",
                 title = "Medical Checkup",
                 date = "2027-12-02",

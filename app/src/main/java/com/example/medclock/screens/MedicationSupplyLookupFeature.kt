@@ -1,5 +1,5 @@
 
-package com.example.medclock.hashi
+package com.example.medclock.screens
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -16,13 +16,13 @@ import java.text.DateFormat
 import java.util.Date
 
 /**
- * Hashi's medication supply lookup feature.
+ * Medication supply lookup feature.
  *
  * Reads existing MedClock medication records.
  * Does not modify or delete any medication data.
  */
 @Composable
-fun HashiMedicationSupplyScreen(
+fun MedicationSupplyLookupScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -35,7 +35,7 @@ fun HashiMedicationSupplyScreen(
         mutableStateOf(store.getMedications())
     }
 
-    HashiMedicationSupplyContent(
+    MedicationSupplyLookupContent(
         medications = medications,
         onRefresh = {
             medications = store.getMedications()
@@ -48,7 +48,7 @@ fun HashiMedicationSupplyScreen(
  * Displays saved supply and schedule information.
  */
 @Composable
-fun HashiMedicationSupplyContent(
+fun MedicationSupplyLookupContent(
     medications: List<SavedMedication>,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier
@@ -263,11 +263,11 @@ private fun formatSupply(
  */
 @Preview(showBackground = true)
 @Composable
-private fun HashiMedicationSupplyPreview() {
+private fun MedicationSupplyLookupPreview() {
 
     MaterialTheme {
 
-        HashiMedicationSupplyContent(
+        MedicationSupplyLookupContent(
             medications = listOf(
                 SavedMedication(
                     id = "preview-1",
