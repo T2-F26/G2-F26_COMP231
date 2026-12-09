@@ -80,6 +80,31 @@ class AppointmentStore(context: Context) {
             .commit()
     }
 
+    /** Update contact information only. The visit and its alert timing stay unchanged. */
+    fun updateContactDetails(
+        appointmentId: String,
+        doctor: String,
+        location: String,
+        notes: String
+    ): Boolean {
+        val original = getAppointment(appointmentId) ?: return false
+        if (AppointmentValidator.validate(doctor, location, original.date, original.time).isNotEmpty()) {
+            return false
+        }
+        return saveAppointment(original.copy(
+            title = if (original.title == original.doctor || original.title.isBlank()) doctor.trim() else original.title,
+            doctor = doctor.trim(),
+            location = location.trim(),
+            notes = notes.trim()
+        ))
+    }
+
+    /** Remove the selected record. Receivers cannot deliver an alert for a missing record. */
+    fun deleteAppointment(appointmentId: String): Boolean {
+        if (getAppointment(appointmentId) == null) return false
+        return preferences.edit().remove(key(appointmentId)).commit()
+    }
+
     // Read the records themselves, avoiding a second index write on every save.
     fun getAppointments(): List<Appointment> = preferences.all.keys
         .filter { it.startsWith("appointment_") }
