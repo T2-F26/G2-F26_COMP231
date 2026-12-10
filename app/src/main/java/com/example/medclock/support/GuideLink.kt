@@ -20,7 +20,11 @@ object GuideLink {
     /** OPENED means Android accepted the launch, not that video playback succeeded. */
     fun open(raw: String, connected: () -> Boolean, launch: (String) -> Boolean): Result {
         val url = validatedUrl(raw) ?: return Result.NOT_CONFIGURED
-        if (!connected()) return Result.OFFLINE
-        return if (launch(url)) Result.OPENED else Result.CANNOT_OPEN
+        return try {
+            if (!connected()) Result.OFFLINE
+            else if (launch(url)) Result.OPENED else Result.CANNOT_OPEN
+        } catch (_: RuntimeException) {
+            Result.CANNOT_OPEN
+        }
     }
 }
