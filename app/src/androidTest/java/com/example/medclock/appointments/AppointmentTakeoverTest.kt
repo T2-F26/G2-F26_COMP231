@@ -42,15 +42,15 @@ class AppointmentTakeoverTest {
         compose.onNode(hasScrollAction()).performScrollToNode(hasText(selected.doctor))
         compose.onNodeWithText(selected.doctor).performClick()
         compose.onNodeWithTag("appointmentRescheduleOpen").performScrollTo().performClick()
-        compose.onNodeWithTag(AppointmentRescheduleTags.DATE_BUTTON).assertTextContains(selected.date)
-        compose.onNodeWithTag(AppointmentRescheduleTags.TIME_BUTTON).assertTextContains(selected.time)
+        compose.onNodeWithTag(AppointmentRescheduleTags.DATE_BUTTON).assertTextEquals("Date: ${selected.date}")
+        compose.onNodeWithTag(AppointmentRescheduleTags.TIME_BUTTON).assertTextEquals("Time: ${selected.time}")
         compose.onNodeWithTag(AppointmentRescheduleTags.CANCEL_BUTTON).performScrollTo().performClick()
         compose.runOnIdle {
             assertEquals(selected, store.getAppointment(selected.id))
             assertEquals(other, store.getAppointment(other.id))
         }
         compose.onNodeWithTag("appointmentRescheduleOpen").performScrollTo().performClick()
-        compose.onNodeWithTag(AppointmentRescheduleTags.DATE_BUTTON).assertTextContains(selected.date)
+        compose.onNodeWithTag(AppointmentRescheduleTags.DATE_BUTTON).assertTextEquals("Date: ${selected.date}")
     }
 
     @Test fun disableCancelsTheSelectedAlarmAndRestoreDoesNotRearmIt() {
