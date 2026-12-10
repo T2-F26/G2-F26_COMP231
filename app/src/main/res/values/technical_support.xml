@@ -1,0 +1,8 @@
+<resources>
+    <string name="configured_support_information" translatable="false"></string>
+    <string name="configured_support_email" translatable="false"></string>
+    <string name="support_information_label">Support information</string>
+    <string name="support_email_label">Support email</string>
+    <string name="support_information_unavailable">Support information is currently unavailable.</string>
+    <string name="support_email_unavailable">Support email is currently unavailable.</string>
+</resources>

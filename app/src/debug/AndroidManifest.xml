@@ -1,0 +1,12 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity
+            android:name=".iteration2.Iteration2TestbedActivity"
+            android:exported="true"
+            android:label="Iteration 2 testbed" />
+        <activity
+            android:name=".iteration2.RemainingTasksTestbedActivity"
+            android:exported="true"
+            android:label="Support and dose history testbed" />
+    </application>
+</manifest>
