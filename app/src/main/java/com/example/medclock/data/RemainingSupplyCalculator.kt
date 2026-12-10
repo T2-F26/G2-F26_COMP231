@@ -1,4 +1,3 @@
-
 package com.example.medclock.data
 
 object RemainingSupplyCalculator {

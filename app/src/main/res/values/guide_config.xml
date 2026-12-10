@@ -1,0 +1,4 @@
+<resources>
+    <!-- Replace the empty value with the team's approved HTTPS video URL. -->
+    <string name="medclock_guide_video_url" translatable="false"></string>
+</resources>

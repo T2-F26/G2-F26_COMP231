@@ -24,4 +24,3 @@ dependencyResolutionManagement {
 
 rootProject.name = "MedClock"
 include(":app")
-include(":testbed")

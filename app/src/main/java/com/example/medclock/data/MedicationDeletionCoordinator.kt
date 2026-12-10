@@ -14,7 +14,6 @@ class MedicationDeletionCoordinator(
     private val refreshList: () -> Unit
 ) {
 
-    // Call this only AFTER the user confirms deletion.
     fun deleteConfirmed(
         medicationId: String
     ): MedicationDeletionStatus {
@@ -22,7 +21,6 @@ class MedicationDeletionCoordinator(
         require(medicationId.isNotBlank()) {
             "Medication ID cannot be empty"
         }
-
         // Step 1: Remove the medication record.
         val removed = removeRecord(medicationId)
 
