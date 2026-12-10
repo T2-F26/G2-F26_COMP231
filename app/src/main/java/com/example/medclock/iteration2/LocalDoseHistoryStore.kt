@@ -2,6 +2,7 @@ package com.example.medclock.iteration2
 
 import android.content.SharedPreferences
 
+// Original Iteration 2 local history store: Mahammad, PR #268.
 class LocalDoseHistoryStore(
     private val preferences: SharedPreferences,
     private val historyKey: String = "doseHistory"

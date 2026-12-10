@@ -4,6 +4,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+// Original Iteration 2 history update implementation: Mahammad, PR #268.
 public final class DoseHistoryUpdate {
     public static final String TAKEN = "Taken";
     public static final String NOT_TAKEN = "Not Taken";

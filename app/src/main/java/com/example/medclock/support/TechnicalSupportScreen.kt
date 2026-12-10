@@ -1,0 +1,165 @@
+package com.example.medclock.support
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.example.medclock.ui.theme.MedClockTheme
+
+object TechnicalSupportTags {
+    const val ENTRY_CARD = "technical_support_entry"
+    const val SCREEN = "technical_support_screen"
+    const val BACK_BUTTON = "technical_support_back"
+}
+
+@Composable
+fun TechnicalSupportScreen(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+    details: @Composable () -> Unit = { DefaultTechnicalSupportDetails() }
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp)
+            .testTag(TechnicalSupportTags.SCREEN),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        OutlinedButton(
+            onClick = onBack,
+            modifier = Modifier.heightIn(min = 48.dp).testTag(TechnicalSupportTags.BACK_BUTTON)
+        ) {
+            Text("Back to Support")
+        }
+        Text("Technical Support", style = MaterialTheme.typography.headlineMedium)
+        Text(
+            text = "Contact the MedClock team if the app is not working as expected.",
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        details()
+    }
+}
+
+@Composable
+fun TechnicalSupportEntryCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    OutlinedCard(
+        onClick = onClick,
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 72.dp)
+            .semantics { role = Role.Button }
+            .testTag(TechnicalSupportTags.ENTRY_CARD)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Technical Support", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    text = "Get help with problems in the app",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Text(">", style = MaterialTheme.typography.titleLarge)
+        }
+    }
+}
+
+
+@Composable
+fun TechnicalSupportHost(
+    supportHome: @Composable (openTechnicalSupport: () -> Unit) -> Unit,
+    modifier: Modifier = Modifier,
+    details: @Composable () -> Unit = { DefaultTechnicalSupportDetails() }
+) {
+    var showTechnicalSupport by rememberSaveable { mutableStateOf(false) }
+
+    BackHandler(enabled = showTechnicalSupport) { showTechnicalSupport = false }
+
+    if (showTechnicalSupport) {
+        TechnicalSupportScreen(
+            onBack = { showTechnicalSupport = false },
+            modifier = modifier,
+            details = details
+        )
+    } else {
+        Box(modifier = modifier) {
+            supportHome { showTechnicalSupport = true }
+        }
+    }
+}
+
+@Composable
+private fun DefaultTechnicalSupportDetails() {
+    OutlinedCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text("How to get help", style = MaterialTheme.typography.titleMedium)
+            Text("1. Write down what you were doing when the problem happened.")
+            Text("2. Note the medication or appointment involved, if any.")
+            Text("3. Send these details to the MedClock support team.")
+        }
+    }
+}
+
+@Preview(showBackground = true, name = "Technical Support screen")
+@Composable
+private fun TechnicalSupportScreenPreview() {
+    MedClockTheme {
+        Surface {
+            TechnicalSupportScreen(onBack = {})
+        }
+    }
+}
+
+@Preview(showBackground = true, name = "Support with Technical Support entry")
+@Composable
+private fun TechnicalSupportHostPreview() {
+    MedClockTheme {
+        Surface {
+            TechnicalSupportHost(
+                supportHome = { openTechnicalSupport ->
+                    Column(
+                        modifier = Modifier.padding(20.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp)
+                    ) {
+                        Text("Support", style = MaterialTheme.typography.headlineMedium)
+                        TechnicalSupportEntryCard(onClick = openTechnicalSupport)
+                    }
+                }
+            )
+        }
+    }
+}
