@@ -57,6 +57,7 @@ private fun AppointmentReminderResult.message(): String = when (this) {
     AppointmentReminderResult.SCHEDULED_EXACT -> "Appointment reminder scheduled."
     AppointmentReminderResult.SCHEDULED_INEXACT -> "Reminder scheduled, but delivery may be delayed. Allow exact alarms for on-time alerts."
     AppointmentReminderResult.REMINDER_TIME_PASSED -> "The reminder time has passed. Choose a shorter interval before the visit."
+    AppointmentReminderResult.REMINDER_DISABLED -> "Appointment reminder is off."
     AppointmentReminderResult.APPOINTMENT_NOT_FOUND -> "Appointment not found."
     AppointmentReminderResult.INVALID_APPOINTMENT_TIME -> "Invalid appointment date or time."
     AppointmentReminderResult.SCHEDULING_FAILED -> "Could not schedule the reminder."
@@ -134,7 +135,7 @@ fun AppointmentWorkflowScreen(modifier: Modifier = Modifier) {
     }
     BackHandler(enabled = screen != "list") {
         if (showDeleteConfirmation) showDeleteConfirmation = false
-        else if (screen == "timing" || screen == "edit") { screen = "details"; feedback = null }
+        else if (screen == "timing" || screen == "edit" || screen == "reschedule") { screen = "details"; feedback = null }
         else backToList()
     }
     val selected = records.firstOrNull { it.id == selectedId }
@@ -226,6 +227,43 @@ fun AppointmentWorkflowScreen(modifier: Modifier = Modifier) {
             }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Save Appointment") }
             OutlinedButton(onClick = { backToList() }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Cancel") }
         }
+        "reschedule" -> {
+            if (selected == null) {
+                LaunchedEffect(Unit) { backToList() }
+            } else {
+                Column(screenModifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                    key(selected.id) {
+                        AppointmentRescheduleForm(
+                            currentDate = selected.date,
+                            currentTime = selected.time,
+                            onSave = { newDate, newTime ->
+                                val current = appointmentStore.getAppointment(selected.id)
+                                if (current == null) {
+                                    backToList()
+                                } else {
+                                    val check = validateAppointmentReschedule(newDate, newTime,
+                                        current.date, current.time, LocalDateTime.now())
+                                    if (check !is AppointmentRescheduleCheck.Valid) {
+                                        feedback = appointmentRescheduleMessage(check)
+                                    } else if (!appointmentStore.saveAppointment(current.copy(date = check.date, time = check.time))) {
+                                        feedback = "Could not save appointment changes. Try again."
+                                    } else {
+                                        val result = scheduler.scheduleReminder(current.id)
+                                        records = appointmentStore.getAppointments()
+                                        alarmRevision++
+                                        screen = "details"
+                                        feedback = "Appointment rescheduled. ${result.message()}"
+                                        if (result.isScheduled()) askNotifications()
+                                    }
+                                }
+                            },
+                            onCancel = { feedback = null; screen = "details" }
+                        )
+                    }
+                    feedback?.let { Text(it, modifier = Modifier.padding(16.dp), color = MaterialTheme.colorScheme.error) }
+                }
+            }
+        }
         "edit" -> {
             if (selected == null) {
                 LaunchedEffect(Unit) { backToList() }
@@ -271,6 +309,16 @@ fun AppointmentWorkflowScreen(modifier: Modifier = Modifier) {
                 reminderContent = {
                     if (selected != null) {
                         OutlinedButton(onClick = {
+                            records = appointmentStore.getAppointments()
+                            feedback = null
+                            screen = "reschedule"
+                        }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                            .testTag("appointmentRescheduleOpen")) {
+                            MedClockIcon(MedSymbol.Calendar)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Reschedule Appointment")
+                        }
+                        OutlinedButton(onClick = {
                             // Load fresh saved values, not a draft left over from a cancelled edit.
                             val saved = appointmentStore.getAppointment(selected.id)
                             if (saved == null) {
@@ -282,7 +330,7 @@ fun AppointmentWorkflowScreen(modifier: Modifier = Modifier) {
                                 feedback = null
                                 screen = "edit"
                             }
-                        }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                        }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("appointmentEditOpen")) {
                             MedClockIcon(MedSymbol.Edit)
                             Spacer(Modifier.width(8.dp))
                             Text("Edit Appointment")
@@ -291,7 +339,26 @@ fun AppointmentWorkflowScreen(modifier: Modifier = Modifier) {
                         val reminderTime = timingStore.calculateReminderTime(selected, minutes)
                         // Read on every clock tick or scheduling operation to reflect delivered alarms.
                         val active = remember(now, alarmRevision, selected.id) { scheduler.isReminderScheduled(selected.id) }
+                        val reminderEnabled = remember(now, alarmRevision, selected.id) { scheduler.isReminderEnabled(selected.id) }
                         MedSectionCard("Reminder", MedSymbol.Bell) {
+                            AppointmentReminderToggleRow(
+                                enabled = reminderEnabled,
+                                onEnabledChange = { enabled ->
+                                    val saved = scheduler.setReminderEnabled(selected.id, enabled)
+                                    alarmRevision++
+                                    feedback = if (saved && enabled) {
+                                        val result = scheduler.scheduleReminder(selected.id)
+                                        if (result.isScheduled()) askNotifications()
+                                        result.message()
+                                    } else if (saved) {
+                                        "Appointment reminder is off."
+                                    } else if (!enabled && !scheduler.isReminderEnabled(selected.id)) {
+                                        "Reminder is off, but some alert cleanup could not finish."
+                                    } else {
+                                        "Could not save reminder setting. Try again."
+                                    }
+                                }
+                            )
                             Text(if (minutes % 1440 == 0) "${minutes / 1440} day(s) before" else if (minutes % 60 == 0) "${minutes / 60} hour(s) before" else "$minutes min before",
                                 style = MaterialTheme.typography.titleLarge)
                             reminderTime?.let {
@@ -314,8 +381,9 @@ fun AppointmentWorkflowScreen(modifier: Modifier = Modifier) {
                                         .onFailure { feedback = "Open Android settings and allow alarms and reminders for MedClock." }
                                 }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Allow On-Time Alarms") }
                             }
-                            Button(onClick = { feedback = null; screen = "timing" }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Change Reminder") }
-                            if (!active) {
+                            Button(onClick = { feedback = null; screen = "timing" }, enabled = reminderEnabled,
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Change Reminder") }
+                            if (!active && reminderEnabled) {
                                 OutlinedButton(onClick = {
                                     feedback = scheduler.scheduleReminder(selected.id).message()
                                     alarmRevision++

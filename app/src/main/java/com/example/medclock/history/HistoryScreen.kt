@@ -4,12 +4,15 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.example.medclock.ui.theme.*
 import java.time.Instant
@@ -46,12 +49,12 @@ fun HistoryScreen(
         contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (selected != null) {
             item {
-                OutlinedButton(onClick = { selectedId = null }, modifier = Modifier.heightIn(min = 56.dp)) {
+                OutlinedButton(onClick = { selectedId = null }, modifier = Modifier.heightIn(min = 56.dp).testTag("doseHistoryBack")) {
                     MedClockIcon(MedSymbol.Back); Spacer(Modifier.width(8.dp)); Text("Back")
                 }
             }
             item {
-                Text("Dose details", style = MaterialTheme.typography.headlineSmall)
+                Text("Dose details", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.testTag("doseHistoryDetails"))
                 MedSectionCard(selected.name, MedSymbol.Medication) {
                     StatusLabel(selected.status)
                     Text("Scheduled dose", style = MaterialTheme.typography.titleMedium)
@@ -71,12 +74,14 @@ fun HistoryScreen(
             item {
                 OutlinedCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text("Track missed reminders", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                            Switch(checked = tracking, onCheckedChange = {
+                        Row(Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                            .testTag("doseTrackingToggle")
+                            .toggleable(value = tracking, role = Role.Switch, onValueChange = {
                                 if (controller.setTrackingEnabled(it)) { tracking = it; message = null }
                                 else message = "Could not save setting. Try again."
-                            })
+                            }), verticalAlignment = Alignment.CenterVertically) {
+                            Text("Track missed reminders", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                            Switch(checked = tracking, onCheckedChange = null)
                         }
                         Text("Records unanswered alerts after 5 minutes.", style = MaterialTheme.typography.bodyLarge)
                         message?.let { Text(it, color = MaterialTheme.colorScheme.error) }
@@ -87,7 +92,7 @@ fun HistoryScreen(
                 MedSectionCard("No medication history available", MedSymbol.Clock) { }
             }
             items(records, key = { it.id }) { record ->
-                OutlinedCard(onClick = { selectedId = record.id }, modifier = Modifier.fillMaxWidth()) {
+                OutlinedCard(onClick = { selectedId = record.id }, modifier = Modifier.fillMaxWidth().testTag("doseHistoryRecord:${record.id}")) {
                     Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         MedIconTile(MedSymbol.Medication)

@@ -42,6 +42,7 @@ enum class AppointmentReminderResult {
     APPOINTMENT_NOT_FOUND,
     INVALID_APPOINTMENT_TIME,
     REMINDER_TIME_PASSED,
+    REMINDER_DISABLED,
     SCHEDULING_FAILED
 }
 
@@ -112,6 +113,11 @@ class AppointmentReminderScheduler(
         val appointment =
             appointmentStore.getAppointment(appointmentId)
                 ?: return AppointmentReminderResult.APPOINTMENT_NOT_FOUND
+
+        if (!isReminderEnabled(appointmentId)) {
+            cancelReminder(appointmentId)
+            return AppointmentReminderResult.REMINDER_DISABLED
+        }
 
         val minutesBefore =
             timingStore.getLeadTime(appointmentId)
@@ -206,6 +212,22 @@ class AppointmentReminderScheduler(
         registry.getStringSet(REGISTRY_KEY, emptySet())
             ?.contains(appointmentId) == true
 
+    fun isReminderEnabled(appointmentId: String): Boolean =
+        registry.getBoolean("enabled:$appointmentId", true)
+
+    fun setReminderEnabled(appointmentId: String, enabled: Boolean): Boolean {
+        if (appointmentStore.getAppointment(appointmentId) == null) return false
+        if (!registry.edit().putBoolean("enabled:$appointmentId", enabled).commit()) return false
+        if (enabled) return true
+        // Save Off first: an alarm already queued for delivery must also see it.
+        val cancelled = runCatching { cancelReminder(appointmentId) }.getOrDefault(false)
+        val dismissed = runCatching {
+            (appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+                .cancel(appointmentId, 178)
+        }.isSuccess
+        return cancelled && dismissed
+    }
+
     /**
      * Cancel a reminder for one appointment.
      */
@@ -253,6 +275,7 @@ class AppointmentReminderScheduler(
 
                 AppointmentReminderResult.APPOINTMENT_NOT_FOUND,
                 AppointmentReminderResult.INVALID_APPOINTMENT_TIME,
+                AppointmentReminderResult.REMINDER_DISABLED,
                 AppointmentReminderResult.REMINDER_TIME_PASSED -> {
                     cancelReminder(appointmentId)
                 }
@@ -395,6 +418,10 @@ class AppointmentReminderReceiver :
 
         // Ignore cancelled or duplicate broadcasts. Consume the registry entry once.
         val scheduler = AppointmentReminderScheduler(context)
+        if (!scheduler.isReminderEnabled(appointmentId)) {
+            scheduler.cancelReminder(appointmentId)
+            return
+        }
         if (!scheduler.isReminderScheduled(appointmentId)) return
         if (!scheduler.cancelReminder(appointmentId)) return
 
