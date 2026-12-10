@@ -35,11 +35,15 @@ python3 tools/check_takeover_logic.py
 
 Result on 10 December 2026: **OK (25 tests)**. This includes four guide-link tests, four dated-dose tests, eleven existing reschedule-validation tests and six existing deadline tests. Compiler/JUnit dependencies come from Maven Central, are pinned in `tools/takeover-test-dependencies.json`, and are checked against SHA-256 before execution. Python syntax and `git diff --check` also passed.
 
-## Android testbed results and pending rerun
+## Android testbed results — passed
 
 The hosted Android build attempt stopped while downloading the Gradle distribution with `java.net.SocketException: Network is unreachable`; this environment has no emulator/Android SDK. Mahammad subsequently reported a successful debug build, unit-test run and Android-test APK compilation on his Windows laptop.
 
-The first connected run on Medium Phone Android 17 completed 50 tests: **49 passed, none skipped, one failed**. The failing assertion was in `AppointmentTakeoverTest.rescheduleLoadsSelectedSavedScheduleAndCancelKeepsIt`: the screen correctly rendered `Date: 2026-12-14`, while the test expected only `2026-12-14`. The test now checks the complete `Date: ...` and `Time: ...` button labels, including after Cancel/reopening. This keeps the saved-value check exact; no application behavior was changed by this correction. **A connected-test rerun of the corrected test APK is pending.**
+After correcting the test's date/time label expectations, Mahammad reran the connected suite on Medium Phone Android 17 (API 37). **All 50 Android tests completed successfully: BUILD SUCCESSFUL in 2 minutes 58 seconds.** The supplied screenshot shows the completed run and zero failures.
+
+![Successful 50-test Android run on the updated takeover branch](it2-takeover-50-android-tests.webp)
+
+The first run had passed 49 of 50 tests. Its single failure was in `AppointmentTakeoverTest.rescheduleLoadsSelectedSavedScheduleAndCancelKeepsIt`: the screen correctly rendered `Date: 2026-12-14`, while the test expected only `2026-12-14`. The test now checks the complete `Date: ...` and `Time: ...` button labels, including after Cancel/reopening. This retains the exact saved-value check; the correction changed no application behavior. The successful rerun verifies the corrected assertions.
 
 New device checks:
 
@@ -47,7 +51,7 @@ New device checks:
 - `TakenNotificationActionTest`: deliver a uniquely seeded medication reminder, inspect its Taken action, execute the actual PendingIntent twice, retain one dated Taken response, and dismiss the matching notification. Cleanup removes only that fixture and its alarms/history row.
 - `HistoryTakeoverUiTest`: select different saved records and return without changing stored JSON; toggle optional tracking and confirm persistence while retaining existing history.
 
-The connected run also exercised the existing `AppointmentMaintenanceTest`, `GuideFeedbackTest`, `GuideNavigationTest`, `HistoryTakeoverTest`, `HistoryDisplayTest` and `DoseResponseControllerTest`, alongside the new checks. Only the reschedule test assertion above failed in the supplied output; the final corrected suite result is still pending.
+The successful connected run exercised the existing `AppointmentMaintenanceTest`, `GuideFeedbackTest`, `GuideNavigationTest`, `HistoryTakeoverTest`, `HistoryDisplayTest` and `DoseResponseControllerTest`, alongside all five new device checks.
 
 On the Windows Android Studio testbed:
 
@@ -71,4 +75,4 @@ Launch the `app` configuration with **Default Activity** (`com.example.medclock.
 
 ## Status
 
-Implementation, standalone Kotlin/JUnit verification and the Windows Android build are documented for review. The first device run passed 49 of 50 tests; the corrected reschedule assertion awaits rerunning. Actual configured guide-video opening and Scrum master acceptance also remain pending. Task issues and parent stories are deliberately not closed by this contribution.
+Implementation, 25 standalone Kotlin/JUnit tests, the Windows Android build and the successful 50-test Android run are documented for review. The eight takeover task implementations are ready for Scrum master review and acceptance. Actual opening of the team's approved guide video still needs its configured URL and a final check; the URL is currently empty and automated guide checks use test values. Task issues and parent stories remain open for the Scrum master's acceptance workflow.
