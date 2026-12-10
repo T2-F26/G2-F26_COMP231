@@ -21,11 +21,14 @@ private fun formatHistoryTime(value: Long): String = Instant.ofEpochMilli(value)
     .atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("MMM d, yyyy · h:mm a"))
 
 @Composable
-fun HistoryScreen(modifier: Modifier = Modifier) {
+fun HistoryScreen(
+    modifier: Modifier = Modifier,
+    preferenceName: String = "medclock_dose_history"
+) {
     val context = LocalContext.current
-    val controller = remember(context) { DoseResponseController(context) }
-    var records by remember { mutableStateOf(controller.records()) }
-    var tracking by remember { mutableStateOf(controller.trackingEnabled()) }
+    val controller = remember(context, preferenceName) { DoseResponseController(context, preferenceName) }
+    var records by remember(controller) { mutableStateOf(controller.records()) }
+    var tracking by remember(controller) { mutableStateOf(controller.trackingEnabled()) }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(controller) {
@@ -53,11 +56,14 @@ fun HistoryScreen(modifier: Modifier = Modifier) {
                     StatusLabel(selected.status)
                     Text("Scheduled dose", style = MaterialTheme.typography.titleMedium)
                     Text(formatHistoryTime(selected.scheduledTime))
-                    selected.responseTime?.let {
-                        Text("Response time", style = MaterialTheme.typography.titleMedium)
-                        Text(formatHistoryTime(it))
+                    if (selected.status == "Missed") {
+                        Text("No response recorded.")
+                    } else {
+                        selected.responseTime?.let {
+                            Text("Response time", style = MaterialTheme.typography.titleMedium)
+                            Text(formatHistoryTime(it))
+                        }
                     }
-                    if (selected.status == "Missed") Text("No response recorded.")
                 }
             }
         } else {
