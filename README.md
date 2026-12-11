@@ -38,7 +38,7 @@ Shusant assumed the Scrum Master role on November 30, 2026.
 
 **Target Release Date:** December 13, 2026.
 
-## Iteration 1 — Core Functionality
+## Iteration 1 - Core Functionality
 
 - Medication management
 - Medication scheduling
@@ -47,7 +47,7 @@ Shusant assumed the Scrum Master role on November 30, 2026.
 - Appointment management
 - Appointment reminders
 
-## Iteration 2 — Extended Functionality
+## Iteration 2 - Extended Functionality
 
 - Estimated medication refill dates
 - Low-supply reminders
