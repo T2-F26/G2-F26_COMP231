@@ -1,0 +1,8 @@
+<resources>
+    <string name="dose_history_details_title">Dose history record</string>
+    <string name="dose_history_medication_label">Medication</string>
+    <string name="dose_history_scheduled_time_label">Scheduled time</string>
+    <string name="dose_history_response_status_label">Response status</string>
+    <string name="dose_history_response_time_label">Response time</string>
+    <string name="dose_history_back_button">Back to history</string>
+</resources>

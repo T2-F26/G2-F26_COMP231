@@ -29,6 +29,7 @@ import com.example.medclock.reminders.MedicationReminderScheduler
 import com.example.medclock.schedule.DemoMedicationScheduleSource
 import com.example.medclock.schedule.UpcomingDoseFinder
 import com.example.medclock.supply.projectRemainingSupply
+import com.example.medclock.supply.estimateRefill
 import com.example.medclock.supply.formatSupplyQuantity
 import kotlinx.coroutines.delay
 import java.time.Instant
@@ -360,6 +361,12 @@ fun MedClockHome(modifier: Modifier = Modifier) {
                     doseQuantities = selectedMedication.doseQuantities,
                     nowMillis = nowMillis
                 )
+                val refillEstimate = estimateRefill(
+                    recordedSupply = selectedMedication.supplyQuantity,
+                    dailyConsumption = selectedMedication.dailyDoseTotal,
+                    projectedSupply = projectedSupply,
+                    today = localNow.toLocalDate()
+                )
                 MedSectionCard("Medication supply", MedSymbol.Stock) {
                     selectedMedication.supplyQuantity?.let {
                         Text("Recorded: ${formatSupplyQuantity(it)} ${selectedMedication.supplyUnit}")
@@ -383,6 +390,13 @@ fun MedClockHome(modifier: Modifier = Modifier) {
                                 .format(Date(timestamp))
                         )
                     }
+
+                    HorizontalDivider()
+                    EstimatedRefillDateField(
+                        value = refillEstimate.displayDate(),
+                        remainingDays = refillEstimate.remainingDays,
+                        missingInformation = refillEstimate.missingInformation
+                    )
 
                     OutlinedButton(onClick = {
                         supplyInput = selectedMedication.supplyQuantity?.toString() ?: ""

@@ -65,6 +65,10 @@ class AppointmentTimingStore(context: Context) {
             .commit()
     }
 
+    /** Remove timing settings for a deleted appointment. */
+    fun removeLeadTime(appointmentId: String): Boolean =
+        appointmentId.isNotBlank() && preferences.edit().remove(key(appointmentId)).commit()
+
     /**
      * Return the saved reminder lead time.
      * Default: 30 minutes before the appointment.

@@ -17,6 +17,8 @@ import com.example.medclock.MainActivity
 import com.example.medclock.data.MedClockDemoMedicationStore
 import com.example.medclock.data.MedicationReminderStatusStore
 import com.example.medclock.data.SavedMedication
+import com.example.medclock.history.DoseOccurrence
+import com.example.medclock.history.DoseResponseController
 import java.time.LocalTime
 import java.time.ZonedDateTime
 
@@ -28,6 +30,7 @@ private const val CHANNEL_ID = "medclock_dose_reminders"
 private const val EXTRA_MEDICATION_ID = "medication_id"
 private const val EXTRA_DOSE_TIME = "dose_time"
 private const val EXTRA_REMINDER_TIME = "reminder_time"
+private const val EXTRA_SCHEDULED_DOSE_MILLIS = "scheduled_dose_millis"
 
 class MedicationReminderScheduler(context: Context) {
 
@@ -169,12 +172,14 @@ class MedicationReminderScheduler(context: Context) {
         if (!nextDose.isAfter(now)) {
             nextDose = now.toLocalDate().plusDays(1).atTime(parsedTime).atZone(now.zone)
         }
+        val scheduled = runCatching { scheduledDoseInstant(nextDose, doseTime) }.getOrNull() ?: return false
 
         val pendingIntent = reminderPendingIntent(
             medicationId = medicationId,
             doseTime = doseTime,
             create = true,
-            reminderTime = reminderTime
+            reminderTime = reminderTime,
+            scheduledDoseMillis = scheduled
         ) ?: return false
 
         return runCatching {
@@ -209,7 +214,8 @@ class MedicationReminderScheduler(context: Context) {
         medicationId: String,
         doseTime: String,
         create: Boolean,
-        reminderTime: String = doseTime
+        reminderTime: String = doseTime,
+        scheduledDoseMillis: Long? = null
     ): PendingIntent? {
 
         val intent = Intent(
@@ -236,6 +242,7 @@ class MedicationReminderScheduler(context: Context) {
                 doseTime
             )
             putExtra(EXTRA_REMINDER_TIME, reminderTime)
+            scheduledDoseMillis?.let { putExtra(EXTRA_SCHEDULED_DOSE_MILLIS, it) }
         }
 
         val flags = PendingIntent.FLAG_IMMUTABLE or
@@ -294,6 +301,13 @@ class MedicationReminderReceiver : BroadcastReceiver() {
         val deliveredReminderTime = intent.getStringExtra(EXTRA_REMINDER_TIME) ?: doseTime
         if (deliveredReminderTime != expectedReminderTime) return
 
+        val scheduledTime = intent.getLongExtra(EXTRA_SCHEDULED_DOSE_MILLIS, -1L).takeIf { it >= 0L }
+            ?: runCatching { legacyDoseInstant(ZonedDateTime.now(), expectedReminderTime, doseTime) }.getOrNull()
+            ?: return
+        val occurrence = DoseOccurrence(medication.id, medication.name, scheduledTime)
+        val responses = DoseResponseController(context)
+        if (responses.alreadyDelivered(occurrence, doseTime)) return
+
         // Schedule the next daily occurrence.
         MedicationReminderScheduler(context)
             .scheduleSingleDose(medicationId, doseTime)
@@ -326,6 +340,9 @@ class MedicationReminderReceiver : BroadcastReceiver() {
                 channel
             )
         }
+
+        if (!notificationManager.areNotificationsEnabled() ||
+            notificationManager.getNotificationChannel(CHANNEL_ID)?.importance == NotificationManager.IMPORTANCE_NONE) return
 
         val openAppIntent = Intent(
             context,
@@ -372,14 +389,13 @@ class MedicationReminderReceiver : BroadcastReceiver() {
             .setStyle(Notification.BigTextStyle().bigText(notificationText))
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setContentIntent(openAppPendingIntent)
+            .addAction(Notification.Action.Builder(null, "Taken", responses.actionIntent(occurrence, true)).build())
+            .addAction(Notification.Action.Builder(null, "Not Taken", responses.actionIntent(occurrence, false)).build())
             .setAutoCancel(true)
             .build()
 
-        notificationManager.notify(
-            "${medication.id}_$doseTime",
-            1,
-            notification
-        )
+        runCatching { notificationManager.notify(occurrence.id, 1, notification) }
+            .onSuccess { responses.registerDelivery(occurrence, doseTime) }
     }
 }
 
@@ -400,6 +416,7 @@ class MedicationReminderBootReceiver : BroadcastReceiver() {
 
             MedicationReminderScheduler(context)
                 .restoreAllReminders()
+            DoseResponseController(context).restoreTimeouts()
         }
     }
 }

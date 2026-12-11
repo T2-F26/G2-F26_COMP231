@@ -1,6 +1,8 @@
 package com.example.medclock
 
 import android.os.Bundle
+import android.util.Log
+import com.example.medclock.supply.LowSupplyCoordinator
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -18,6 +20,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import com.example.medclock.ui.theme.*
 import com.example.medclock.screens.MedClockHome
+import com.example.medclock.support.SupportScreen
+import com.example.medclock.history.DoseResponseController
+import com.example.medclock.history.HistoryScreen
 import com.example.medclock.appointments.AppointmentWorkflowScreen
 import com.example.medclock.appointments.AppointmentReminderScheduler
 
@@ -26,7 +31,14 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         AppointmentReminderScheduler(this).restoreReminders()
+        DoseResponseController(this).restoreTimeouts()
         setContent { MedClockTheme { MedClockMainScreen() } }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        runCatching { LowSupplyCoordinator(this).refresh() }
+            .onFailure { Log.w("MedClock", "Could not restore low-supply reminders", it) }
     }
 }
 
@@ -68,6 +80,11 @@ fun MedClockMainScreen(modifier: Modifier = Modifier) {
                         icon = { MedClockIcon(MedSymbol.Medication) }, label = { Text("Medications", style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center) })
                     NavigationBarItem(selected = selectedTab == 1, onClick = { selectedTab = 1 },
                         icon = { MedClockIcon(MedSymbol.Calendar) }, label = { Text("Appointments", style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center) })
+                    NavigationBarItem(selected = selectedTab == 2, onClick = { selectedTab = 2 },
+                        icon = { Icon(painterResource(R.drawable.ic_support), contentDescription = null, modifier = Modifier.size(24.dp)) },
+                        label = { Text("Support", style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center) })
+                    NavigationBarItem(selected = selectedTab == 3, onClick = { selectedTab = 3 },
+                        icon = { MedClockIcon(MedSymbol.Clock) }, label = { Text("History", style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center) })
                 }
             }
         ) { padding ->
@@ -75,6 +92,8 @@ fun MedClockMainScreen(modifier: Modifier = Modifier) {
                 when (selectedTab) {
                     0 -> MedClockHome(Modifier.fillMaxSize())
                     1 -> AppointmentWorkflowScreen(Modifier.fillMaxSize())
+                    2 -> SupportScreen(Modifier.fillMaxSize())
+                    3 -> HistoryScreen(Modifier.fillMaxSize())
                 }
             }
         }
