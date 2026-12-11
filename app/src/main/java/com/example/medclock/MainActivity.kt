@@ -1,6 +1,8 @@
 package com.example.medclock
 
 import android.os.Bundle
+import android.util.Log
+import com.example.medclock.supply.LowSupplyCoordinator
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -31,6 +33,12 @@ class MainActivity : ComponentActivity() {
         AppointmentReminderScheduler(this).restoreReminders()
         DoseResponseController(this).restoreTimeouts()
         setContent { MedClockTheme { MedClockMainScreen() } }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        runCatching { LowSupplyCoordinator(this).refresh() }
+            .onFailure { Log.w("MedClock", "Could not restore low-supply reminders", it) }
     }
 }
 
