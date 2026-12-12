@@ -1,108 +1,25 @@
 # MedClock
 
-### Medication and Appointment Management Application
+MedClock is an offline-first Android application for medication schedules, estimated supply, appointments, reminders and dose-response history.
 
-**COMP231 | Team 2 | Release 1.0**
+## Build and verify
 
-## Project Overview
+Open this folder in Android Studio and install the Android SDK and Gradle/JDK versions required by the existing project configuration. On Windows, from the project root:
 
-MedClock is an Android application designed to help users manage their medications, medication schedules, supply records, healthcare appointments and medication history.
+```powershell
+.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest
+.\gradlew.bat :app:connectedDebugAndroidTest
+```
 
-The application's core features are designed to operate without an internet connection.
+The debug APK is generated at `app/build/outputs/apk/debug/app-debug.apk`. Connected tests require an emulator or Android device. The release APK requires your own signing setup; no signing keys are included.
 
-## Development Team
+## Source organization
 
-| Member | Role |
-|---|---|
-| Shusant | Scrum Master and Developer |
-| Mahammad | Developer |
-| Josefina | Developer |
-| Mareena | Developer |
-| Sean | Developer |
-| Tonmoy | Developer |
-| Hashi | Developer / Former Scrum Master |
+- `app/src/main`: production code and resources; four bundled User Guide videos in `res/raw`.
+- `app/src/test`: local unit tests.
+- `app/src/androidTest`: device and UI tests.
+- `app/src/debug`, `app/src/testDebug`: diagnostic components and debug-only verification.
 
-Shusant assumed the Scrum Master role on November 30, 2026.
+Support is accessed through Settings > Support. All four User Guide videos are bundled and require no network. Sending support email uses an external email application and normally needs internet. Medication supply is an estimate, not confirmation that medication was taken.
 
-## Release Plan
-
-| Measurement | Iteration 1 | Iteration 2 |
-|---|---|---|
-| Start date | October 26, 2026 | November 23, 2026 |
-| Planned end date | November 22, 2026 | December 10, 2026 |
-| Planned user stories | 17 | 13 |
-| Planned story points | 65 | 41 |
-| Original development tasks | 64 | 53 |
-
-**Release 1.0 Scope:** 30 user stories, 106 story points and 117 original development tasks.
-
-**Target Release Date:** December 13, 2026.
-
-## Iteration 1 - Core Functionality
-
-- Medication management
-- Medication scheduling
-- Medication reminders
-- Medication supply management
-- Appointment management
-- Appointment reminders
-
-## Iteration 2 - Extended Functionality
-
-- Estimated medication refill dates
-- Low-supply reminders
-- Appointment modification and deletion
-- Appointment reminder controls
-- User guide and technical support
-- Medication dose-response tracking
-- Medication history
-
-## Development and Integration
-
-| Branch | Purpose |
-|---|---|
-| `main` | Main repository branch |
-| `iteration1-integration` | Integrated Iteration 1 application |
-| `iteration2-integration` | Integrated Iteration 2 development |
-| Individual developer branches | Development and task contributions |
-
-Development responsibilities were distributed among team members. Individual contributions are managed through GitHub issues, developer branches, commits and pull requests.
-
-Outstanding tasks were reassigned where necessary to maintain development progress.
-
-## Project Management
-
-GitHub is used for:
-
-- User story and task tracking
-- Iteration planning and progress monitoring
-- Developer assignments and contributions
-- Collaborative development and integration
-- Application delivery and testing
-
-## Project Resources
-
-- [User Stories and Tasks](https://github.com/T2-F26/G2-F26_COMP231/issues)
-- [Pull Requests](https://github.com/T2-F26/G2-F26_COMP231/pulls?q=is%3Apr)
-- [Development Branches](https://github.com/T2-F26/G2-F26_COMP231/branches)
-- [Application Releases](https://github.com/T2-F26/G2-F26_COMP231/releases)
-
-## Testbed and Application Delivery
-
-MedClock is delivered as an Android APK that can be installed directly on a compatible Android device.
-
-[Iteration 1 APK](https://github.com/T2-F26/G2-F26_COMP231/releases/tag/v1.0-iteration1)
-
-## Development Technologies
-
-| Technology | Purpose |
-|---|---|
-| Android Studio | Application development |
-| Kotlin | Application programming |
-| Jetpack Compose | User interface development |
-| Gradle | Build management |
-| Git and GitHub | Version control and collaboration |
-
-## Project Documentation
-
-Detailed requirements, iteration planning, progress monitoring, acceptance testing and application documentation are maintained in the team's TAC Technical Report.
+Legacy storage and alarm identifiers are intentionally retained for compatibility with earlier installations. Do not rename them without a tested migration. Historical development evidence and contributor attribution remain in the original project archive and Git history; they are not part of this cleaned source package.

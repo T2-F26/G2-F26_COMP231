@@ -1,0 +1,12 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity
+            android:name=".diagnostics.SupplyAppointmentDiagnosticsActivity"
+            android:exported="false"
+            android:label="Supply and appointment diagnostics" />
+        <activity
+            android:name=".diagnostics.SupportHistoryDiagnosticsActivity"
+            android:exported="false"
+            android:label="Support and history diagnostics" />
+    </application>
+</manifest>
