@@ -9,14 +9,11 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.util.Log
-import com.example.medclock.iteration2.LocalDoseHistoryStore
-import com.example.medclock.iteration2.DoseHistoryUpdate
-import org.json.JSONArray
 import org.json.JSONObject
 
 // One occurrence = one medication ID and scheduled dose instant, independent of alert time.
 data class DoseOccurrence(val medicationId: String, val medicationName: String, val scheduledTime: Long) {
-    val id: String get() = "$medicationId:$scheduledTime"
+    val id: String get() = DoseRecord.idFor(medicationId, scheduledTime)
     fun putInto(intent: Intent): Intent = intent.putExtra("medicationId", medicationId)
         .putExtra("medicationName", medicationName).putExtra("scheduledTime", scheduledTime)
 
@@ -30,35 +27,27 @@ data class DoseOccurrence(val medicationId: String, val medicationName: String, 
     }
 }
 
-data class DoseHistoryRecord(val id: String, val medicationId: String, val name: String,
-    val scheduledTime: Long, val status: String, val responseTime: Long?)
-
 class DoseResponseController(context: Context, preferenceName: String = "medclock_dose_history") {
     private val app = context.applicationContext
     private val prefs = app.getSharedPreferences(preferenceName, Context.MODE_PRIVATE)
-    private val history = LocalDoseHistoryStore(prefs)
+    private val history = DoseHistoryRepository(prefs)
     private val alarms = requireNotNull(app.getSystemService(AlarmManager::class.java))
     private val notifications = requireNotNull(app.getSystemService(NotificationManager::class.java))
 
     fun trackingEnabled(): Boolean = prefs.getBoolean("trackingEnabled", false)
 
-    fun records(): List<DoseHistoryRecord> = runCatching {
-        val array = JSONArray(history.loadJson())
-        (0 until array.length()).mapNotNull { i ->
-            val obj = array.optJSONObject(i) ?: return@mapNotNull null
-            val id = obj.optString("doseId")
-            val name = obj.optString("medicationName")
-            val status = obj.optString("status")
-            val scheduled = obj.optLong("scheduledTime", -1L)
-            if (id.isBlank() || name.isBlank() || scheduled < 0L || status !in listOf("Taken", "Not Taken", "Missed")) return@mapNotNull null
-            DoseHistoryRecord(id, obj.optString("medicationId"), name, scheduled, status,
-                if (obj.isNull("responseTime")) null else obj.optLong("responseTime", -1L).takeIf { it >= 0L })
-        }.sortedByDescending { it.scheduledTime }
-    }.getOrDefault(emptyList())
+    fun records(): List<DoseHistoryRecord> = history.getAll()
 
-    private fun existing(occurrence: DoseOccurrence): DoseHistoryRecord? = records().firstOrNull {
-        it.id == occurrence.id || (it.medicationId == occurrence.medicationId && it.scheduledTime == occurrence.scheduledTime)
-    }
+    // Separate, explicit in-app correction. Notification actions retain the deadline rule.
+    fun recordMissedResponse(doseId: String, taken: Boolean, now: Long = System.currentTimeMillis()): Boolean =
+        synchronized(prefs) {
+            val prior = history.get(doseId) ?: return@synchronized false
+            if (!history.recordMissedResponse(doseId, taken, now)) return@synchronized false
+            finish(DoseOccurrence(prior.medicationId, prior.name, prior.scheduledTime))
+            true
+        }
+
+    private fun existing(occurrence: DoseOccurrence): DoseHistoryRecord? = history.find(occurrence)
 
     private data class Pending(val occurrence: DoseOccurrence, val deliveredAt: Long)
     private fun key(occurrence: DoseOccurrence) = "pending:${occurrence.id}"
@@ -138,8 +127,7 @@ class DoseResponseController(context: Context, preferenceName: String = "medcloc
         if (!DoseDeadline.responseAllowed(null, item?.deliveredAt, now, trackingEnabled())) {
             return@synchronized checkTimeout(occurrence, now)
         }
-        val saved = if (taken) history.recordTaken(occurrence.id, occurrence.medicationId, occurrence.medicationName, occurrence.scheduledTime, now)
-        else history.recordNotTaken(occurrence.id, occurrence.medicationId, occurrence.medicationName, occurrence.scheduledTime, now)
+        val saved = history.recordResponse(occurrence, taken, now).succeeded()
         if (saved) finish(occurrence)
         saved
     }
@@ -149,8 +137,7 @@ class DoseResponseController(context: Context, preferenceName: String = "medcloc
         if (!trackingEnabled()) { prefs.edit().remove(key(occurrence)).commit(); cancelTimeout(occurrence); return@synchronized false }
         if (existing(occurrence) != null) { finish(occurrence); return@synchronized true }
         if (!DoseDeadline.isDue(item.deliveredAt, now, true)) { scheduleTimeout(item); return@synchronized false }
-        val saved = history.recordMissed(occurrence.id, occurrence.medicationId, occurrence.medicationName,
-            occurrence.scheduledTime, item.deliveredAt, true, now)
+        val saved = history.recordMissed(occurrence, item.deliveredAt, true, now).succeeded()
         if (saved) finish(occurrence)
         saved
     }

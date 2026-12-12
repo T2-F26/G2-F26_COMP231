@@ -7,6 +7,9 @@ import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
+import com.example.medclock.schedule.EVERY_WEEKDAY
+import com.example.medclock.schedule.validWeekdays
+import com.example.medclock.schedule.selectedDateCount
 
 data class DoseConfirmation(
     val takenAt: LocalDateTime,
@@ -52,19 +55,20 @@ fun projectRemainingSupply(
     doseTimes: List<String>,
     doseQuantities: Map<String, Double>,
     nowMillis: Long = System.currentTimeMillis(),
-    zone: ZoneId = ZoneId.systemDefault()
+    zone: ZoneId = ZoneId.systemDefault(),
+    weekdays: Set<Int> = EVERY_WEEKDAY
 ): Double? {
     val stock = recordedSupply ?: return null
     val updated = stockUpdatedAtMillis ?: return null
     if (!stock.isFinite() || stock < 0 || updated > nowMillis) return null
-    if (doseTimes.isEmpty() || doseTimes.distinct().size != doseTimes.size) return null
+    if (!validWeekdays(weekdays) || doseTimes.isEmpty() || doseTimes.distinct().size != doseTimes.size) return null
     val start = Instant.ofEpochMilli(updated).atZone(zone)
     val end = Instant.ofEpochMilli(nowMillis).atZone(zone)
     val startDate = start.toLocalDate()
     val endDate = end.toLocalDate()
     val days = ChronoUnit.DAYS.between(startDate, endDate)
     if (days < 0) return null
-    var used = 0.0
+    var used = BigDecimal.ZERO
     for (time in doseTimes) {
         val quantity = doseQuantities[time] ?: return null
         if (!quantity.isFinite() || quantity <= 0) return null
@@ -74,13 +78,13 @@ fun projectRemainingSupply(
         val startInstant = start.toInstant()
         val endInstant = end.toInstant()
         val count = if (days == 0L) {
-            if (first.isAfter(startInstant) && !first.isAfter(endInstant)) 1L else 0L
+            if (startDate.dayOfWeek.value in weekdays && first.isAfter(startInstant) && !first.isAfter(endInstant)) 1L else 0L
         } else {
-            (days - 1L) +
-                    (if (first.isAfter(startInstant)) 1L else 0L) +
-                    (if (!last.isAfter(endInstant)) 1L else 0L)
+            selectedDateCount(startDate.plusDays(1), endDate, weekdays) +
+                    (if (startDate.dayOfWeek.value in weekdays && first.isAfter(startInstant)) 1L else 0L) +
+                    (if (endDate.dayOfWeek.value in weekdays && !last.isAfter(endInstant)) 1L else 0L)
         }
-        used += quantity * count
+        used += BigDecimal.valueOf(quantity).multiply(BigDecimal.valueOf(count))
     }
-    return (stock - used).coerceAtLeast(0.0)
+    return BigDecimal.valueOf(stock).subtract(used).max(BigDecimal.ZERO).toDouble()
 }

@@ -66,6 +66,10 @@ fun HistoryScreen(
                             Text("Response time", style = MaterialTheme.typography.titleMedium)
                             Text(formatHistoryTime(it))
                         }
+                        if (selected.wasMissed) {
+                            Text("Reminder originally unanswered after 5 minutes. Response recorded later.",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     }
                 }
             }

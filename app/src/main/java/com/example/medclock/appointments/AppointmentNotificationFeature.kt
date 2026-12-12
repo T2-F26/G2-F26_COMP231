@@ -33,20 +33,6 @@ private const val EXTRA_REMINDER_TIME =
 private const val REGISTRY_KEY = "scheduled_appointment_ids"
 
 /**
- * Results returned when attempting to schedule
- * an appointment reminder.
- */
-enum class AppointmentReminderResult {
-    SCHEDULED_EXACT,
-    SCHEDULED_INEXACT,
-    APPOINTMENT_NOT_FOUND,
-    INVALID_APPOINTMENT_TIME,
-    REMINDER_TIME_PASSED,
-    REMINDER_DISABLED,
-    SCHEDULING_FAILED
-}
-
-/**
  * Calculate the reminder timestamp using the
  * appointment date, time, and chosen lead time.
  */
@@ -55,7 +41,7 @@ private fun appointmentReminderMillis(
     minutesBefore: Int
 ): Long? {
 
-    if (minutesBefore !in 1..10080) {
+    if (minutesBefore !in 0..MAX_APPOINTMENT_LEAD_MINUTES) {
         return null
     }
 
@@ -80,7 +66,7 @@ private fun appointmentReminderMillis(
  */
 class AppointmentReminderScheduler(
     context: Context
-) {
+) : ReminderScheduler {
 
     private val appContext =
         context.applicationContext
@@ -205,6 +191,22 @@ class AppointmentReminderScheduler(
         } else {
             AppointmentReminderResult.SCHEDULED_INEXACT
         }
+    }
+
+    /** Replace the old alarm only after the shared record has been saved. */
+    override fun refreshAppointmentReminder(appointmentId: String): AppointmentReminderResult {
+        if (appointmentStore.getAppointment(appointmentId) == null) {
+            return AppointmentReminderResult.APPOINTMENT_NOT_FOUND
+        }
+        return runCatching {
+            if (!cancelReminder(appointmentId)) {
+                AppointmentReminderResult.SCHEDULING_FAILED
+            } else {
+                (appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
+                    .cancel(appointmentId, 178)
+                scheduleReminder(appointmentId)
+            }
+        }.getOrDefault(AppointmentReminderResult.SCHEDULING_FAILED)
     }
 
     // The registry tracks only active alarms, not historical deliveries.

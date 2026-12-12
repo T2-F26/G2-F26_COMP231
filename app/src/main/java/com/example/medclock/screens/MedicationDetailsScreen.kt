@@ -25,7 +25,7 @@ fun MedicationDetailsScreen(medicationName: String, dosage: String, schedule: St
                 }
             }
         }
-        MedSectionCard("Daily Schedule", MedSymbol.Clock) {
+        MedSectionCard("Medication Schedule", MedSymbol.Clock) {
             schedule.lines().filter { it.isNotBlank() }.ifEmpty { listOf("Schedule not set") }.forEach { entry ->
                 Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceContainerLow) {
                     Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically,

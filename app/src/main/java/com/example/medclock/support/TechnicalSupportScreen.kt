@@ -30,6 +30,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.medclock.ui.theme.MedClockTheme
+import com.example.medclock.ui.theme.MedClockIcon
+import com.example.medclock.ui.theme.MedSymbol
 
 object TechnicalSupportTags {
     const val ENTRY_CARD = "technical_support_entry"
@@ -58,43 +60,53 @@ fun TechnicalSupportScreen(
             Text("Back to Support")
         }
         Text("Technical Support", style = MaterialTheme.typography.headlineMedium)
-        Text(
-            text = "Contact the MedClock team if the app is not working as expected.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
         details()
     }
 }
 
 @Composable
 fun TechnicalSupportEntryCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    SupportEntryCard(
+        title = "Technical Support",
+        subtitle = "Get help with the app",
+        onClick = onClick,
+        modifier = modifier.testTag(TechnicalSupportTags.ENTRY_CARD)
+    )
+}
+
+/** Shared layout keeps both support entries visually consistent. */
+@Composable
+internal fun SupportEntryCard(
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
     OutlinedCard(
         onClick = onClick,
-        modifier = modifier
-            .fillMaxWidth()
-            .heightIn(min = 72.dp)
-            .semantics { role = Role.Button }
-            .testTag(TechnicalSupportTags.ENTRY_CARD)
+        modifier = modifier.fillMaxWidth().semantics { role = Role.Button },
+        shape = MaterialTheme.shapes.large
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 88.dp).padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text("Technical Support", style = MaterialTheme.typography.titleMedium)
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    text = "Get help with problems in the app",
-                    style = MaterialTheme.typography.bodyMedium,
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            Text(">", style = MaterialTheme.typography.titleLarge)
+            MedClockIcon(MedSymbol.Chevron)
         }
     }
 }
-
 
 @Composable
 fun TechnicalSupportHost(

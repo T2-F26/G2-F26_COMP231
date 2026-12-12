@@ -8,7 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
-/** Adapts Mahammad's refill field to the current MedClock UI and US-13 missing-data states. */
+/** Displays the estimated refill date and any missing supply information. */
 @Composable
 fun EstimatedRefillDateField(
     value: String,

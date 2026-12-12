@@ -1,42 +1,28 @@
 package com.example.medclock.history
 
-import java.time.LocalDateTime
-
-enum class DoseStatus { TAKEN, NOT_TAKEN, MISSED }
-
-/**
- * One saved response to one scheduled dose
- *
- * [doseId] uniquely identifies a scheduled dose (medication + scheduled time), so a
- * second tap on the same reminder maps to the same id and cannot create a duplicate.
- * A MISSED record never has a response time - the app does not claim whether the
- * dose was actually taken.
- */
-data class DoseRecord(
-    val doseId: String,
-    val medicationId: String,
-    val medicationName: String,
-    val scheduledAt: LocalDateTime,
-    val respondedAt: LocalDateTime?,
-    val status: DoseStatus
-) {
-    init {
-        require((status == DoseStatus.MISSED) == (respondedAt == null)) {
-            "MISSED records must have no response time; TAKEN/NOT_TAKEN must have one."
-        }
-    }
+// Epoch milliseconds preserve the
+// actual scheduled instant even across time-zone or daylight-saving changes.
+enum class DoseStatus(val label: String) {
+    TAKEN("Taken"), NOT_TAKEN("Not Taken"), MISSED("Missed");
 
     companion object {
-        fun idFor(medicationId: String, scheduledAt: LocalDateTime): String =
-            "$medicationId@$scheduledAt"
-
-        fun taken(medicationId: String, name: String, scheduledAt: LocalDateTime, respondedAt: LocalDateTime) =
-            DoseRecord(idFor(medicationId, scheduledAt), medicationId, name, scheduledAt, respondedAt, DoseStatus.TAKEN)
-
-        fun notTaken(medicationId: String, name: String, scheduledAt: LocalDateTime, respondedAt: LocalDateTime) =
-            DoseRecord(idFor(medicationId, scheduledAt), medicationId, name, scheduledAt, respondedAt, DoseStatus.NOT_TAKEN)
-
-        fun missed(medicationId: String, name: String, scheduledAt: LocalDateTime) =
-            DoseRecord(idFor(medicationId, scheduledAt), medicationId, name, scheduledAt, null, DoseStatus.MISSED)
+        fun fromLabel(label: String): DoseStatus? = values().firstOrNull { it.label == label }
     }
 }
+
+data class DoseRecord(
+    val id: String,
+    val medicationId: String,
+    val name: String,
+    val scheduledTime: Long,
+    val status: String,
+    val responseTime: Long?,
+    val wasMissed: Boolean = false
+) {
+    companion object {
+        fun idFor(medicationId: String, scheduledTime: Long): String = "$medicationId:$scheduledTime"
+    }
+}
+
+// Keep the original controller/UI type name source-compatible.
+typealias DoseHistoryRecord = DoseRecord

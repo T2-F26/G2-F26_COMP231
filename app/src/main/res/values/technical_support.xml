@@ -1,8 +1,24 @@
 <resources>
-    <string name="configured_support_information" translatable="false"></string>
-    <string name="configured_support_email" translatable="false"></string>
+    <string name="configured_support_information" translatable="false">Common support questions</string>
+    <string name="configured_support_email" translatable="false">medclock.support@proton.me</string>
     <string name="support_information_label">Support information</string>
     <string name="support_email_label">Support email</string>
     <string name="support_information_unavailable">Support information is currently unavailable.</string>
     <string name="support_email_unavailable">Support email is currently unavailable.</string>
+    <string name="support_question_1">Why am I not receiving medication reminders?</string>
+    <string name="support_answer_1">Check your medication’s dose times and selected days.\nIn Settings, open Medication notifications and turn on notifications for that medication.\nAllow MedClock notifications in your phone settings.\nIf reminders arrive late, enable reliable notifications when the option appears.</string>
+    <string name="support_question_2">How do I change my medication schedule?</string>
+    <string name="support_answer_2">Open My Medications and select your medication.\nTap Edit Schedule to change dose times, quantities or selected days.\nSave and check the updated schedule.\nEnabled notifications will follow the new schedule.</string>
+    <string name="support_question_3">How do I update my supply after a refill?</string>
+    <string name="support_answer_3">Open your medication and tap Update Supply.\nEnter your new total quantity, including any stock left before the refill.\nMedClock recalculates the estimated supply, refill date and days left.\nThe low-supply warning clears when more than seven days of estimated supply remain.</string>
+    <string name="support_question_4">What if I miss a medication notification?</string>
+    <string name="support_answer_4">With dose-response tracking enabled, an unanswered reminder is marked Missed after five minutes.\nIn My Medications, find the unanswered reminder and check its scheduled time.\nIf response buttons are available, record what actually happened and confirm your response.\nCheck History for the saved result. Missed means no response was recorded, not that the dose was skipped.</string>
+    <string name="support_question_5">How do I change an appointment reminder?</string>
+    <string name="support_answer_5">Open Appointments and select the visit.\nTap Change Reminder and enter how many minutes, hours or days before the visit you want an alert.\nChoose No reminder if you do not want an alert.\nSave your changes and make sure phone notifications are allowed.</string>
+    <string name="support_question_6">Can I use MedClock without internet?</string>
+    <string name="support_answer_6">Medication records, appointments, schedules, supply estimates and history are stored on your device.\nReminders can work offline when the necessary phone permissions are enabled.\nAll four User Guide videos can be watched offline. Internet is needed to send a support email.\nThese support answers are available offline.</string>
+    <string name="support_expanded">Expanded</string>
+    <string name="support_collapsed">Collapsed</string>
+    <string name="support_contact_action">Contact Support</string>
+    <string name="support_no_email_app">No email app is available. You can copy the support email address instead.</string>
 </resources>

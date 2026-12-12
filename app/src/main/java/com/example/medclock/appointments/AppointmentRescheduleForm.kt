@@ -1,9 +1,8 @@
 package com.example.medclock.appointments
 
 import android.app.DatePickerDialog
-import android.app.TimePickerDialog
+import com.example.medclock.reminders.ReminderTimePickerDialog
 import android.content.Context
-import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,7 +27,6 @@ import androidx.compose.ui.unit.dp
 import com.example.medclock.ui.theme.MedClockTheme
 import java.time.LocalDate
 import java.time.LocalDateTime
-import java.time.LocalTime
 import java.time.ZoneId
 
 object AppointmentRescheduleTags {
@@ -52,6 +50,7 @@ fun AppointmentRescheduleForm(
     val context = LocalContext.current
     var date by rememberSaveable(currentDate) { mutableStateOf(currentDate) }
     var time by rememberSaveable(currentTime) { mutableStateOf(currentTime) }
+    var showTimePicker by rememberSaveable { mutableStateOf(false) }
     val check = validateAppointmentReschedule(date, time, currentDate, currentTime, now)
     val message = appointmentRescheduleMessage(check)
 
@@ -73,10 +72,19 @@ fun AppointmentRescheduleForm(
             Text("Date: ${date.ifBlank { "Pick a date" }}")
         }
         OutlinedButton(
-            onClick = { showAppointmentTimePicker(context, time, now.toLocalTime()) { time = it } },
+            onClick = { showTimePicker = true },
             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag(AppointmentRescheduleTags.TIME_BUTTON)
         ) {
             Text("Time: ${time.ifBlank { "Pick a time" }}")
+        }
+
+        if (showTimePicker) {
+            ReminderTimePickerDialog(
+                initialTime = formatAppointmentRescheduleTime(parseAppointmentRescheduleTime(time) ?: now.toLocalTime()),
+                title = "Select appointment time",
+                onTimeSelected = { time = it; showTimePicker = false },
+                onDismiss = { showTimePicker = false }
+            )
         }
 
         if (message != null) {
@@ -126,22 +134,6 @@ private fun showAppointmentDatePicker(
     ).apply {
         datePicker.minDate = today.atStartOfDay(ZoneId.systemDefault()).toInstant().toEpochMilli()
     }.show()
-}
-
-private fun showAppointmentTimePicker(
-    context: Context,
-    selected: String,
-    fallback: LocalTime,
-    onPicked: (String) -> Unit
-) {
-    val initial = parseAppointmentRescheduleTime(selected) ?: fallback
-    TimePickerDialog(
-        context,
-        { _, hour, minute -> onPicked(formatAppointmentRescheduleTime(LocalTime.of(hour, minute))) },
-        initial.hour,
-        initial.minute,
-        DateFormat.is24HourFormat(context)
-    ).show()
 }
 
 private val previewNow: LocalDateTime = LocalDateTime.of(2026, 12, 9, 12, 0)

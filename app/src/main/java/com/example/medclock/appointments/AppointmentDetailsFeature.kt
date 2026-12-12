@@ -17,15 +17,6 @@ import org.json.JSONObject
 import com.example.medclock.reminders.displayClockTime
 import android.text.format.DateFormat
 
-data class Appointment(
-    val id: String,
-    val title: String,
-    val date: String,
-    val time: String,
-    val doctor: String = "",
-    val location: String = "",
-    val notes: String = ""
-)
 
 /**
  * Independent appointment storage.
@@ -33,7 +24,7 @@ data class Appointment(
  * Keeps appointment data separate from
  * existing MedClock medication storage.
  */
-class AppointmentStore(context: Context) {
+class AppointmentStore(context: Context) : AppointmentPersistence {
 
     private val preferences =
         migratedPreferences(context, "appointment_records")
@@ -46,7 +37,7 @@ class AppointmentStore(context: Context) {
      * Save an appointment.
      * Returns false for invalid appointment data.
      */
-    fun saveAppointment(
+    override fun saveAppointment(
         appointment: Appointment
     ): Boolean {
 
@@ -81,7 +72,7 @@ class AppointmentStore(context: Context) {
     }
 
     /** Update contact information only. The visit and its alert timing stay unchanged. */
-    fun updateContactDetails(
+    override fun updateContactDetails(
         appointmentId: String,
         doctor: String,
         location: String,
@@ -114,7 +105,7 @@ class AppointmentStore(context: Context) {
      * Retrieve one appointment by its unique ID.
      * Returns null if the appointment is not found.
      */
-    fun getAppointment(
+    override fun getAppointment(
         appointmentId: String
     ): Appointment? {
 
@@ -211,11 +202,11 @@ fun AppointmentDetailsContent(
                     }
                 }
             }
-            MedSectionCard("Location", MedSymbol.Calendar) {
+            MedSectionCard("Location", MedSymbol.Location) {
                 Text(appointment.location.ifBlank { "Not specified" }, style = MaterialTheme.typography.bodyLarge)
             }
             if (appointment.notes.isNotBlank()) {
-                MedSectionCard("Notes", MedSymbol.Edit) {
+                MedSectionCard("Notes", MedSymbol.Notes) {
                     Text(appointment.notes, style = MaterialTheme.typography.bodyLarge)
                 }
             }

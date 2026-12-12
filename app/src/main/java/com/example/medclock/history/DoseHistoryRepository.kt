@@ -1,67 +1,87 @@
 package com.example.medclock.history
 
-import com.example.medclock.data.KeyValueStore
-import com.example.medclock.data.RecordCodec
-import java.time.LocalDateTime
+import android.content.SharedPreferences
+import org.json.JSONArray
 
-enum class RecordOutcome { INSERTED, ALREADY_RECORDED }
+// Uses the shared JSON history store without a second storage key or date conversion.
+enum class RecordOutcome { INSERTED, ALREADY_RECORDED, FAILED;
+    fun succeeded(): Boolean = this != FAILED
+}
 
-/**
- *  - One record per scheduled dose ([DoseRecord.doseId]); the first response wins, so a
- *    repeated action - or a late Missed timeout after the user already answered - never
- *    creates a duplicate or overwrites the user's answer.
- *  - Reading never depends on the optional tracking setting, so saved responses stay
- *    readable after tracking is turned off.
- */
-class DoseHistoryRepository(private val store: KeyValueStore) {
+class DoseHistoryRepository(private val preferences: SharedPreferences) {
+    private val store = LocalDoseHistoryStore(preferences)
 
-    fun record(record: DoseRecord): RecordOutcome = synchronized(LOCK) {
-        val current = load()
-        if (current.any { it.doseId == record.doseId }) {
-            RecordOutcome.ALREADY_RECORDED
-        } else {
-            persist(current + record)
-            RecordOutcome.INSERTED
+    fun getAll(): List<DoseRecord> = synchronized(preferences) {
+        runCatching {
+            val array = JSONArray(store.loadJson())
+            (0 until array.length()).mapNotNull { index ->
+                val row = array.optJSONObject(index) ?: return@mapNotNull null
+                val id = row.optString("doseId")
+                val medicationId = row.optString("medicationId")
+                val name = row.optString("medicationName")
+                val scheduled = row.optLong("scheduledTime", -1L)
+                val status = DoseStatus.fromLabel(row.optString("status")) ?: return@mapNotNull null
+                if (id.isBlank() || name.isBlank() || scheduled < 0L) return@mapNotNull null
+                // A Missed record never displays an invented response time.
+                val response = if (status == DoseStatus.MISSED || row.isNull("responseTime")) null
+                    else row.optLong("responseTime", -1L).takeIf { it >= 0L }
+                DoseRecord(id, medicationId, name, scheduled, status.label, response,
+                    row.optBoolean("wasMissed", false))
+            }.sortedByDescending { it.scheduledTime }
+        }.getOrDefault(emptyList())
+    }
+
+    fun get(doseId: String): DoseRecord? = getAll().firstOrNull { it.id == doseId }
+    fun isEmpty(): Boolean = getAll().isEmpty()
+
+    fun find(occurrence: DoseOccurrence): DoseRecord? = getAll().firstOrNull {
+        it.id == occurrence.id || (it.medicationId == occurrence.medicationId &&
+            it.scheduledTime == occurrence.scheduledTime)
+    }
+
+    fun recordResponse(occurrence: DoseOccurrence, taken: Boolean, responseTime: Long): RecordOutcome =
+        synchronized(preferences) {
+            if (responseTime < 0L) return@synchronized RecordOutcome.FAILED
+            recordOnce(occurrence) {
+                if (taken) store.recordTaken(occurrence.id, occurrence.medicationId,
+                    occurrence.medicationName, occurrence.scheduledTime, responseTime)
+                else store.recordNotTaken(occurrence.id, occurrence.medicationId,
+                    occurrence.medicationName, occurrence.scheduledTime, responseTime)
+            }
+        }
+
+    fun recordMissed(occurrence: DoseOccurrence, deliveredAt: Long,
+        trackingEnabled: Boolean, checkedAt: Long): RecordOutcome = synchronized(preferences) {
+        if (!DoseDeadline.isDue(deliveredAt, checkedAt, trackingEnabled)) return@synchronized RecordOutcome.FAILED
+        recordOnce(occurrence) {
+            store.recordMissed(occurrence.id, occurrence.medicationId, occurrence.medicationName,
+                occurrence.scheduledTime, deliveredAt, trackingEnabled, checkedAt)
         }
     }
 
-    /** History in time order, newest scheduled dose first. */
-    fun getAll(): List<DoseRecord> = load().sortedByDescending { it.scheduledAt }
-
-    fun get(doseId: String): DoseRecord? = load().firstOrNull { it.doseId == doseId }
-
-    /** For "No medication history available". */
-    fun isEmpty(): Boolean = load().isEmpty()
-
-    private fun load(): List<DoseRecord> =
-        RecordCodec.decode(store.getString(KEY)).mapNotNull { f ->
-            runCatching {
-                if (f.size != 6) return@runCatching null
-                DoseRecord(
-                    doseId = f[0],
-                    medicationId = f[1],
-                    medicationName = f[2],
-                    scheduledAt = LocalDateTime.parse(f[3]),
-                    respondedAt = f[4].takeIf { it.isNotEmpty() }?.let(LocalDateTime::parse),
-                    status = DoseStatus.valueOf(f[5])
-                )
-            }.getOrNull()
+    /** Explicit correction of a saved unanswered dose, never a new dose or a second response. */
+    fun recordMissedResponse(doseId: String, taken: Boolean, responseTime: Long): Boolean =
+        synchronized(preferences) {
+            val prior = get(doseId) ?: return@synchronized false
+            if (!canCorrectMissedDose(prior) || responseTime < 0L) return@synchronized false
+            if (taken) store.recordTaken(prior.id, prior.medicationId, prior.name,
+                prior.scheduledTime, responseTime)
+            else store.recordNotTaken(prior.id, prior.medicationId, prior.name,
+                prior.scheduledTime, responseTime)
         }
 
-    private fun persist(list: List<DoseRecord>) {
-        store.putString(
-            KEY,
-            RecordCodec.encode(list.map {
-                listOf(
-                    it.doseId, it.medicationId, it.medicationName, it.scheduledAt.toString(),
-                    it.respondedAt?.toString().orEmpty(), it.status.name
-                )
-            })
-        )
-    }
-
-    private companion object {
-        const val KEY = "dose_history"
-        val LOCK = Any()
+    // Normal notification actions and timeouts remain terminal: neither another tap
+    // nor a timeout may overwrite that result. The legacy storage helper retains
+    // its own component-level contract for the original isolated tests.
+    private fun recordOnce(occurrence: DoseOccurrence, write: () -> Boolean): RecordOutcome {
+        if (occurrence.medicationId.isBlank() || occurrence.medicationName.isBlank() ||
+            occurrence.scheduledTime < 0L) return RecordOutcome.FAILED
+        val prior = find(occurrence)
+        if (prior != null) {
+            return if (prior.medicationId == occurrence.medicationId &&
+                prior.scheduledTime == occurrence.scheduledTime) RecordOutcome.ALREADY_RECORDED
+            else RecordOutcome.FAILED
+        }
+        return if (write()) RecordOutcome.INSERTED else RecordOutcome.FAILED
     }
 }

@@ -10,13 +10,14 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.dp
 
 // Lightweight vector-style icons; no additional dependency or network resource.
-enum class MedSymbol { Health, Medication, Calendar, Add, Clock, Chevron, Back, Stock, Bell, Edit }
+enum class MedSymbol { Health, Medication, Calendar, Add, Clock, Chevron, Back, Stock, Bell, Edit, Location, Notes }
 
 @Composable
 fun MedClockIcon(symbol: MedSymbol, modifier: Modifier = Modifier.size(24.dp), color: Color = LocalContentColor.current) {
@@ -53,6 +54,23 @@ fun MedClockIcon(symbol: MedSymbol, modifier: Modifier = Modifier.size(24.dp), c
             MedSymbol.Bell -> {
                 drawArc(color,180f,180f,false,point(.24f,.15f),Size(.52f*s,.52f*s),style=Stroke(w))
                 line(.24f,.41f,.19f,.69f); line(.76f,.41f,.81f,.69f); line(.19f,.69f,.81f,.69f); line(.42f,.83f,.58f,.83f)
+            }
+            MedSymbol.Location -> {
+                val pin = Path().apply {
+                    moveTo(point(.5f,.87f).x, point(.5f,.87f).y)
+                    val a = point(.31f,.67f); val b = point(.21f,.49f); val c = point(.21f,.35f)
+                    cubicTo(a.x,a.y,b.x,b.y,c.x,c.y)
+                    val d = point(.21f,.02f); val e = point(.79f,.02f); val f = point(.79f,.35f)
+                    cubicTo(d.x,d.y,e.x,e.y,f.x,f.y)
+                    val g = point(.79f,.49f); val h = point(.69f,.67f); val i = point(.5f,.87f)
+                    cubicTo(g.x,g.y,h.x,h.y,i.x,i.y); close()
+                }
+                drawPath(pin, color, style = Stroke(w))
+                drawCircle(color, .105f*s, point(.5f,.34f), style = Stroke(w))
+            }
+            MedSymbol.Notes -> {
+                rounded(.20f,.12f,.60f,.76f,.08f)
+                line(.33f,.33f,.67f,.33f); line(.33f,.50f,.67f,.50f); line(.33f,.67f,.55f,.67f)
             }
             MedSymbol.Edit -> { line(.24f,.76f,.74f,.26f); line(.24f,.76f,.22f,.55f); line(.22f,.55f,.72f,.18f); line(.72f,.18f,.82f,.28f); line(.24f,.76f,.45f,.74f); line(.45f,.74f,.82f,.28f) }
         }

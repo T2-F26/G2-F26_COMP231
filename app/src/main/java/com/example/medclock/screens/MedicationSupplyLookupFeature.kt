@@ -10,7 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.example.medclock.data.MedClockDemoMedicationStore
+import com.example.medclock.data.MedicationStore
 import com.example.medclock.data.SavedMedication
 import java.text.DateFormat
 import java.util.Date
@@ -28,7 +28,7 @@ fun MedicationSupplyLookupScreen(
     val context = LocalContext.current
 
     val store = remember(context) {
-        MedClockDemoMedicationStore(context)
+        MedicationStore(context)
     }
 
     var medications by remember(store) {

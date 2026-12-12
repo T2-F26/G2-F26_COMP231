@@ -1,11 +1,8 @@
 package com.example.medclock.screens
 import android.Manifest
-import android.app.AlarmManager
-import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
-import android.provider.Settings
+import android.util.Log
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -20,58 +17,59 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.example.medclock.ui.theme.*
-import com.example.medclock.data.DOSAGE_UNITS
 import com.example.medclock.data.MedicationInputValidator
+import com.example.medclock.data.normalizeStrengthUnit
+import com.example.medclock.data.strengthFormError
 import com.example.medclock.data.normalizeDosageUnit
-import com.example.medclock.data.MedClockDemoMedicationStore
+import com.example.medclock.history.DoseResponseController
+import com.example.medclock.data.MedicationStore
 import com.example.medclock.data.MedicationReminderStatusStore
 import com.example.medclock.reminders.MedicationReminderScheduler
-import com.example.medclock.schedule.DemoMedicationScheduleSource
-import com.example.medclock.schedule.UpcomingDoseFinder
-import com.example.medclock.supply.projectRemainingSupply
-import com.example.medclock.supply.estimateRefill
+import com.example.medclock.supply.projectMedicationSupply
+import com.example.medclock.supply.medicationRefillEstimate
+import com.example.medclock.schedule.EVERY_WEEKDAY
+import com.example.medclock.schedule.weekdayDescription
+import com.example.medclock.supply.LowSupplyCoordinator
+import com.example.medclock.supply.projectedSupplyCheck
+import com.example.medclock.supply.SupplyCheckResult
+import com.example.medclock.supply.SupplyCalculator
 import com.example.medclock.supply.formatSupplyQuantity
+import com.example.medclock.supply.buildSupplySummary
 import kotlinx.coroutines.delay
 import java.time.Instant
-import java.time.LocalDateTime
+import java.time.ZonedDateTime
 import java.time.LocalTime
 import java.time.ZoneId
-import java.text.DateFormat
 import java.time.format.DateTimeFormatter
-import java.util.Date
 
 @Composable
-fun MedClockHome(modifier: Modifier = Modifier) {
+fun MedClockHome(modifier: Modifier = Modifier, reminderSettingsRevision: Int = 0) {
     val context = LocalContext.current
-    val store = remember(context) { MedClockDemoMedicationStore(context) }
+    val store = remember(context) { MedicationStore(context) }
     val statusStore = remember(context) { MedicationReminderStatusStore(context) }
     val scheduler = remember(context) { MedicationReminderScheduler(context) }
+    val responses = remember(context) { DoseResponseController(context) }
+    var doseRecords by remember(responses) { mutableStateOf(responses.records()) }
 
     var medications by remember(store) { mutableStateOf(store.getMedications()) }
     var selectedMedicationId by rememberSaveable { mutableStateOf<String?>(null) }
     var editingSupply by remember { mutableStateOf(false) }
     var editingDetails by rememberSaveable { mutableStateOf(false) }
     var editingSchedule by remember { mutableStateOf(false) }
-    var editingReminderTimes by remember { mutableStateOf(false) }
     var addingMedication by rememberSaveable { mutableStateOf(false) }
     var editErrors by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var supplyInput by remember { mutableStateOf("") }
     var message by remember { mutableStateOf<String?>(null) }
 
-    var notificationPermissionGranted by remember(context) {
-        mutableStateOf(
-            Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-                    context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
-                    PackageManager.PERMISSION_GRANTED
-        )
-    }
-
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
-        notificationPermissionGranted = granted
-        if (!granted) {
+        if (granted) {
+            // Retry a low-supply warning that could not be posted before permission was granted.
+            runCatching { LowSupplyCoordinator(context).refresh() }
+                .onFailure { Log.w("MedClock", "Could not refresh low-supply reminders after permission grant", it) }
+        } else {
             message = "Android notification permission is off. Dose times will be saved, " +
                     "but MedClock cannot show reminder notifications."
         }
@@ -83,36 +81,31 @@ fun MedClockHome(modifier: Modifier = Modifier) {
             PackageManager.PERMISSION_GRANTED
         ) {
             permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        } else {
-            notificationPermissionGranted = true
         }
     }
 
     // Re-arm reminders previously saved before this screen was connected.
     LaunchedEffect(scheduler) {
         scheduler.restoreAllReminders()
+        medications = store.getMedications()
     }
 
     val selectedMedication = medications.firstOrNull { it.id == selectedMedicationId }
 
-    // Refresh time-dependent information while a saved record is open.
+    // Refresh time-dependent information on the list and details screens.
     var nowMillis by remember { mutableStateOf(System.currentTimeMillis()) }
     LaunchedEffect(selectedMedicationId) {
-        while (selectedMedicationId != null) {
+        while (true) {
             nowMillis = System.currentTimeMillis()
+            responses.reconcileDue(nowMillis)
+            doseRecords = responses.records()
             delay(15_000L)
         }
     }
-    val exactAlarmSettingsLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult()
-    ) {
+    // Settings edits the same persisted records; reload without discarding form drafts.
+    LaunchedEffect(reminderSettingsRevision) {
+        medications = store.getMedications()
         nowMillis = System.currentTimeMillis()
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-            (context.getSystemService(android.content.Context.ALARM_SERVICE) as AlarmManager)
-                .canScheduleExactAlarms()
-        ) {
-            scheduler.restoreAllReminders()
-        }
     }
 
     BackHandler(enabled = addingMedication || selectedMedication != null) {
@@ -120,7 +113,6 @@ fun MedClockHome(modifier: Modifier = Modifier) {
             addingMedication -> addingMedication = false
             editingDetails -> { editingDetails = false; editErrors = emptyMap() }
             editingSchedule -> editingSchedule = false
-            editingReminderTimes -> editingReminderTimes = false
             editingSupply -> editingSupply = false
             else -> selectedMedicationId = null
         }
@@ -131,7 +123,6 @@ fun MedClockHome(modifier: Modifier = Modifier) {
         selectedMedication == null -> "list"
         editingDetails -> "edit:${selectedMedication.id}"
         editingSchedule -> "schedule:${selectedMedication.id}"
-        editingReminderTimes -> "reminders:${selectedMedication.id}"
         editingSupply -> "supply:${selectedMedication.id}"
         else -> "details:${selectedMedication.id}"
     }
@@ -139,12 +130,20 @@ fun MedClockHome(modifier: Modifier = Modifier) {
 
     when {
         addingMedication -> {
-            ValidatedAddMedicationScreen(
-                onSave = { name, amount, dosageUnit, supplyUnit ->
-                    val saved = store.addValidatedMedication(name, amount, dosageUnit, supplyUnit)
+            MedicationSetupScreen(
+                onSave = { setup ->
+                    val saved = store.addConfiguredMedication(setup)
                     if (saved != null) {
                         medications = store.getMedications()
+                        nowMillis = System.currentTimeMillis()
                         addingMedication = false
+                        if (setup.remindersEnabled && saved.doseTimes.isNotEmpty()) {
+                            val scheduled = runCatching { scheduler.scheduleMedication(saved) }.getOrDefault(false)
+                            if (!scheduled) {
+                                message = "Medication saved, but some reminders could not be scheduled. Check notification access in Settings."
+                            }
+                            requestNotificationPermissionIfNeeded()
+                        }
                         true
                     } else false
                 },
@@ -165,7 +164,17 @@ fun MedClockHome(modifier: Modifier = Modifier) {
                         editingDetails = false
                         editErrors = emptyMap()
                     },
-                    modifier = Modifier.weight(1f).fillMaxWidth()
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    remindersEnabledById = medications.associate { medication ->
+                        medication.id to (statusStore.getReminderEnabled(medication.id) ?: true)
+                    },
+                    now = ZonedDateTime.ofInstant(Instant.ofEpochMilli(nowMillis), ZoneId.systemDefault()),
+                    doseRecords = doseRecords,
+                    onRecordMissedResponse = { doseId, taken ->
+                        val saved = responses.recordMissedResponse(doseId, taken)
+                        doseRecords = responses.records()
+                        if (!saved) message = "This dose may already have a response, or could not be saved. Check History."
+                    }
                 )
                 Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 1.dp) {
                     Button(
@@ -182,7 +191,7 @@ fun MedClockHome(modifier: Modifier = Modifier) {
 
 
         editingDetails -> {
-            // Reuse Josefina's validated edit form for the selected record.
+            // Reuse the validated edit form for the selected record.
             // Existing invalid legacy text is kept visible until the user corrects it.
             val parts = remember(selectedMedication.dosage) {
                 splitMedicationDosage(selectedMedication.dosage)
@@ -191,12 +200,16 @@ fun MedClockHome(modifier: Modifier = Modifier) {
                 currentName = selectedMedication.name,
                 currentDosage = parts.first,
                 currentDosageUnit = parts.second,
+                currentSupplyUnit = selectedMedication.supplyUnit,
                 errors = editErrors,
                 onSave = { name, amount, unit ->
-                    editErrors = MedicationInputValidator.validate(name, amount, unit)
+                    editErrors = MedicationInputValidator.validate(name, amount, unit).toMutableMap().apply {
+                        strengthFormError(selectedMedication.supplyUnit, unit)?.let { put("dosageUnit", it) }
+                    }
                     if (editErrors.isEmpty()) {
                         if (store.updateValidatedMedicationDetails(selectedMedication.id, name, amount, unit)) {
                             medications = store.getMedications()
+                            nowMillis = System.currentTimeMillis()
                             editingDetails = false
                         } else {
                             message = "Could not save medication changes. Try again."
@@ -215,8 +228,8 @@ fun MedClockHome(modifier: Modifier = Modifier) {
         editingSchedule -> {
             MedicationScheduleEditScreen(
                 medication = selectedMedication,
-                onSave = { updatedDoses ->
-                    val saved = store.updateDailySchedule(selectedMedication.id, updatedDoses)
+                onSave = { updatedDoses, weekdays ->
+                    val saved = store.updateDailySchedule(selectedMedication.id, updatedDoses, weekdays)
                     if (saved) {
                         val updated = store.getMedications()
                             .first { it.id == selectedMedication.id }
@@ -225,41 +238,19 @@ fun MedClockHome(modifier: Modifier = Modifier) {
                             updatedMedication = updated
                         )
                         medications = store.getMedications()
+                        nowMillis = System.currentTimeMillis()
                         editingSchedule = false
                         if (!alarmsUpdated) {
                             message = "Dose times were saved, but one or more reminders " +
-                                    "could not be scheduled. Check alarm access."
-                        } else {
+                                    "could not be scheduled. Check notification access in Settings."
+                        } else if (statusStore.getReminderEnabled(updated.id) != false && updated.doseTimes.isNotEmpty()) {
                             requestNotificationPermissionIfNeeded()
                         }
                     } else {
-                        message = "Could not save the schedule. Check dose quantities, units and duplicate reminder times."
+                        message = "Could not save the schedule. Check dose quantities, units and duplicate notification times."
                     }
                 },
                 onCancel = { editingSchedule = false },
-                modifier = screenModifier
-            )
-        }
-
-        editingReminderTimes -> {
-            MedicationReminderTimesScreen(
-                medication = selectedMedication,
-                onSave = { times ->
-                    if (store.updateReminderTimes(selectedMedication.id, times)) {
-                        val updated = store.getMedications().first { it.id == selectedMedication.id }
-                        val alarmsUpdated = scheduler.rescheduleMedication(selectedMedication, updated)
-                        medications = store.getMedications()
-                        editingReminderTimes = false
-                        if (alarmsUpdated) {
-                            if (statusStore.getReminderEnabled(updated.id) != false) requestNotificationPermissionIfNeeded()
-                        } else {
-                            message = "Reminder times saved, but some alarms could not be scheduled. Check alarm access."
-                        }
-                    } else {
-                        message = "Could not save reminder times. Use valid, unique times."
-                    }
-                },
-                onCancel = { editingReminderTimes = false },
                 modifier = screenModifier
             )
         }
@@ -279,7 +270,14 @@ fun MedClockHome(modifier: Modifier = Modifier) {
                     )
                     if (saved) {
                         medications = store.getMedications()
+                        nowMillis = System.currentTimeMillis()
                         editingSupply = false
+                        val updated = medications.firstOrNull { it.id == selectedMedication.id }
+                        val check = updated?.let { projectedSupplyCheck(it, System.currentTimeMillis()) }
+                        if (check is SupplyCheckResult.Ready &&
+                            check.daysLeft <= SupplyCalculator.LOW_SUPPLY_THRESHOLD_DAYS) {
+                            requestNotificationPermissionIfNeeded()
+                        }
                     } else {
                         message = "Enter a valid non-negative supply quantity."
                     }
@@ -291,31 +289,7 @@ fun MedClockHome(modifier: Modifier = Modifier) {
 
         // SCREEN 4: Medication details and reminder controls.
         else -> {
-            var remindersEnabled by remember(selectedMedication.id) {
-                mutableStateOf(statusStore.getReminderEnabled(selectedMedication.id) ?: true)
-            }
-
-            val localNow = LocalDateTime.ofInstant(Instant.ofEpochMilli(nowMillis), ZoneId.systemDefault())
-            val nextReminder = if (remindersEnabled) {
-                selectedMedication.doseTimes.mapNotNull { dose ->
-                    val time = runCatching { LocalTime.parse(selectedMedication.reminderTimeFor(dose)) }.getOrNull()
-                        ?: return@mapNotNull null
-                    val today = localNow.toLocalDate().atTime(time)
-                    if (today.isAfter(localNow)) today else today.plusDays(1)
-                }.minOrNull()
-            } else null
-            val nextDose = UpcomingDoseFinder(
-                DemoMedicationScheduleSource(
-                    medicationStore = store,
-                    reminderStore = statusStore
-                )
-            ).findUpcomingDoses(localNow).firstOrNull {
-                it.medicationId == selectedMedication.id
-            }
-
-            val exactAlarmAvailable = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
-                    (context.getSystemService(android.content.Context.ALARM_SERVICE) as AlarmManager)
-                        .canScheduleExactAlarms()
+            val remindersEnabled = statusStore.getReminderEnabled(selectedMedication.id) ?: true
 
             Column(
                 modifier = screenModifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
@@ -343,145 +317,51 @@ fun MedClockHome(modifier: Modifier = Modifier) {
                     }.ifBlank { "Schedule not set" },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
-                        text = selectedMedication.dailyDoseTotal?.let {
-                            "Daily total: ${formatSupplyQuantity(it)} ${selectedMedication.supplyUnit}"
-                        } ?: "Daily total: Not recorded"
-                    )
+                    Text(weekdayDescription(selectedMedication.weekdays))
+                    val totalLabel = if (selectedMedication.weekdays == EVERY_WEEKDAY) "Daily total" else "Total per scheduled day"
+                    Text(text = selectedMedication.dailyDoseTotal?.let {
+                        "$totalLabel: ${formatSupplyQuantity(it)} ${selectedMedication.supplyUnit}"
+                    } ?: "$totalLabel: Not recorded")
 
                     Button(onClick = { editingSchedule = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                         Text(if (selectedMedication.doseTimes.isEmpty()) "Set Schedule" else "Edit Schedule")
                     }
+
+                    // Normal schedules need no second time or notification controls.
+                    if (!remindersEnabled) {
+                        Text("Notifications off", style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    } else if (selectedMedication.reminderOverrides.isNotEmpty()) {
+                        Text("Previous notification settings need to be restored. Reopen MedClock to try again.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+
                 }
 
-                val projectedSupply = projectRemainingSupply(
-                    recordedSupply = selectedMedication.supplyQuantity,
-                    stockUpdatedAtMillis = selectedMedication.stockUpdatedAtMillis,
-                    doseTimes = selectedMedication.doseTimes,
-                    doseQuantities = selectedMedication.doseQuantities,
-                    nowMillis = nowMillis
-                )
-                val refillEstimate = estimateRefill(
-                    recordedSupply = selectedMedication.supplyQuantity,
-                    dailyConsumption = selectedMedication.dailyDoseTotal,
-                    projectedSupply = projectedSupply,
-                    today = localNow.toLocalDate()
-                )
-                MedSectionCard("Medication supply", MedSymbol.Stock) {
-                    selectedMedication.supplyQuantity?.let {
-                        Text("Recorded: ${formatSupplyQuantity(it)} ${selectedMedication.supplyUnit}")
-                    }
-                    RemainingSupplyText(
-                        remainingQuantity = projectedSupply,
+                if (strengthFormError(selectedMedication.supplyUnit, splitMedicationDosage(selectedMedication.dosage).second) != null) {
+                    Text("Check medication strength and form in Edit Medication.",
+                        color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                }
+                val projectedSupply = projectMedicationSupply(selectedMedication, nowMillis)
+                val refillEstimate = medicationRefillEstimate(selectedMedication, projectedSupply, nowMillis)
+                MedicationSupplySummaryCard(
+                    summary = buildSupplySummary(
+                        recordedSupply = selectedMedication.supplyQuantity,
+                        projectedSupply = projectedSupply,
                         unit = selectedMedication.supplyUnit,
-                        notRecordedText = if (selectedMedication.supplyQuantity == null) "Not recorded"
-                        else "Set a complete daily schedule"
-                    )
-                    if (projectedSupply != null) {
-                        Text(
-                            "Estimate assumes doses were taken as scheduled. Check actual stock after schedule changes.",
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-
-                    selectedMedication.stockUpdatedAtMillis?.let { timestamp ->
-                        Text(
-                            text = "Updated: " + DateFormat.getDateTimeInstance()
-                                .format(Date(timestamp))
-                        )
-                    }
-
-                    HorizontalDivider()
-                    EstimatedRefillDateField(
-                        value = refillEstimate.displayDate(),
-                        remainingDays = refillEstimate.remainingDays,
-                        missingInformation = refillEstimate.missingInformation
-                    )
-
-                    OutlinedButton(onClick = {
+                        refill = refillEstimate,
+                        updatedAtMillis = selectedMedication.stockUpdatedAtMillis
+                    ),
+                    onUpdateSupply = {
                         supplyInput = selectedMedication.supplyQuantity?.toString() ?: ""
                         editingSupply = true
-                    }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Update Supply") }
-                }
-
-                MedSectionCard("Reminders", MedSymbol.Bell) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(if (remindersEnabled) "On" else "Off", modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                        Switch(
-                            checked = remindersEnabled,
-                            onCheckedChange = { enabled ->
-                                val saved = scheduler.setReminderEnabled(selectedMedication, enabled)
-                                remindersEnabled = statusStore.getReminderEnabled(selectedMedication.id) ?: true
-                                if (saved && enabled) requestNotificationPermissionIfNeeded()
-                                if (!saved) message = "Could not update reminder settings or alarms."
-                            }
-                        )
                     }
+                )
 
-                    if (remindersEnabled) {
-                        Text("Next dose: " + (nextDose?.scheduledAt?.format(
-                            DateTimeFormatter.ofPattern("MMM d, h:mm a")
-                        ) ?: "Not scheduled"))
-                    }
 
-                    if (nextReminder != null) {
-                        Text(
-                            text = "Next reminder: " + nextReminder.format(DateTimeFormatter.ofPattern("MMM d, h:mm a"))
-                        )
-                    }
 
-                    if (remindersEnabled && !notificationPermissionGranted &&
-                        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-                    ) {
-                        TextButton(
-                            onClick = { requestNotificationPermissionIfNeeded() }
-                        ) {
-                            Text("Allow Notifications")
-                        }
-                    }
-
-                    if (remindersEnabled && !exactAlarmAvailable) {
-                        TextButton(
-                            onClick = {
-                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                                    val intent = Intent(
-                                        Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
-                                        Uri.parse("package:${context.packageName}")
-                                    )
-                                    runCatching { exactAlarmSettingsLauncher.launch(intent) }
-                                        .onFailure {
-                                            message = "Open Android Settings to allow exact alarms " +
-                                                    "for MedClock, if available."
-                                        }
-                                }
-                            }
-                        ) {
-                            Text("Allow Exact Alarms")
-                        }
-                        Text(
-                            "Without exact alarms, alerts may be late.",
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-
-                    if (selectedMedication.doseTimes.isNotEmpty()) {
-                        Text(
-                            text = "Alert times: " + selectedMedication.doseTimes.joinToString(", ") {
-                                val time = selectedMedication.reminderTimeFor(it)
-                                runCatching { LocalTime.parse(time).format(DateTimeFormatter.ofPattern("h:mm a")) }.getOrDefault(time)
-                            }
-                        )
-                        OutlinedButton(onClick = { editingReminderTimes = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-                            Text("Change Alert Times")
-                        }
-                    }
-
-                }
-
-                MedSectionCard("Manage medication", MedSymbol.Edit) {
+                MedSectionCard("Manage medication", MedSymbol.Medication) {
                     OutlinedButton(onClick = {
                         editErrors = emptyMap()
                         editingDetails = true
@@ -537,83 +417,6 @@ private fun splitMedicationDosage(value: String): Pair<String, String> {
     val match = Regex("""^([0-9]+(?:\.[0-9]+)?|\.[0-9]+)\s*(.*)$""")
         .matchEntire(text) ?: return text to ""
     val amount = match.groupValues[1]
-    val unit = normalizeDosageUnit(match.groupValues[2]).orEmpty()
+    val unit = normalizeStrengthUnit(match.groupValues[2]) ?: match.groupValues[2].trim()
     return amount to unit
-}
-
-@Composable
-private fun ValidatedAddMedicationScreen(
-    onSave: (String, String, String, String) -> Boolean,
-    onCancel: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    var name by rememberSaveable { mutableStateOf("") }
-    var amount by rememberSaveable { mutableStateOf("") }
-    var dosageUnit by rememberSaveable { mutableStateOf("") }
-    var supplyUnit by rememberSaveable { mutableStateOf("") }
-    var unitMenuOpen by remember { mutableStateOf(false) }
-    var errors by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
-    var saveError by remember { mutableStateOf<String?>(null) }
-
-    Column(
-        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        Text("Add Medication", style = MaterialTheme.typography.headlineMedium)
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            MedicationFormFields(
-                name = name,
-                onNameChange = { name = it; errors = errors - "name"; saveError = null },
-                dosage = amount,
-                onDosageChange = { amount = it; errors = errors - "dosage"; saveError = null },
-                dosageUnit = dosageUnit,
-                onDosageUnitChange = { dosageUnit = it; errors = errors - "dosageUnit"; saveError = null },
-                errors = errors
-            )
-        }
-
-        MedSectionCard("Supply unit", MedSymbol.Stock) {
-            Text(
-                "Unit you count, e.g. tablets or mL.",
-                style = MaterialTheme.typography.bodySmall
-            )
-            Box(modifier = Modifier.fillMaxWidth()) {
-                OutlinedButton(
-                    onClick = { unitMenuOpen = true },
-                    modifier = Modifier.fillMaxWidth()
-                ) { Text(supplyUnit.ifBlank { "Select supply unit" }) }
-                DropdownMenu(expanded = unitMenuOpen, onDismissRequest = { unitMenuOpen = false }) {
-                    DOSAGE_UNITS.forEach { unit ->
-                        DropdownMenuItem(
-                            text = { Text(unit) },
-                            onClick = {
-                                supplyUnit = unit
-                                errors = errors - "supplyUnit"
-                                saveError = null
-                                unitMenuOpen = false
-                            }
-                        )
-                    }
-                }
-            }
-            errors["supplyUnit"]?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        }
-        saveError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedButton(onClick = onCancel, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) { Text("Cancel") }
-            Button(
-                onClick = {
-                    val validation = MedicationInputValidator.validate(name, amount, dosageUnit).toMutableMap()
-                    if (normalizeDosageUnit(supplyUnit) == null) validation["supplyUnit"] = "Choose a supply unit."
-                    errors = validation
-                    saveError = null
-                    if (validation.isEmpty() && !onSave(name, amount, dosageUnit, supplyUnit)) {
-                        saveError = "Could not save this medication. Try again."
-                    }
-                },
-                modifier = Modifier.weight(1f).heightIn(min = 56.dp)
-            ) { Text("Save") }
-        }
-    }
 }

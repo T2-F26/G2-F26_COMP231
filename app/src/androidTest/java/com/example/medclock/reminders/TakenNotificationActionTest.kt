@@ -9,7 +9,7 @@ import android.os.Build
 import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.example.medclock.data.MedClockDemoMedicationStore
+import com.example.medclock.data.MedicationStore
 import com.example.medclock.data.MedicationReminderStatusStore
 import com.example.medclock.history.DoseOccurrence
 import com.example.medclock.history.DoseResponseController
@@ -32,7 +32,7 @@ class TakenNotificationActionTest {
         if (Build.VERSION.SDK_INT >= 33) {
             instrumentation.uiAutomation.grantRuntimePermission(context.packageName, Manifest.permission.POST_NOTIFICATIONS)
         }
-        val medications = MedClockDemoMedicationStore(context)
+        val medications = MedicationStore(context)
         val medication = medications.addMedication("Taken action test ${UUID.randomUUID()}", "1 tablet")
         val doseAt = ZonedDateTime.now().minusMinutes(1).withSecond(0).withNano(0)
         val clock = doseAt.format(DateTimeFormatter.ofPattern("HH:mm"))

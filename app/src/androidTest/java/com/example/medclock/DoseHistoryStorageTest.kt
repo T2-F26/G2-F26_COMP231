@@ -4,7 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.example.medclock.iteration2.LocalDoseHistoryStore
+import com.example.medclock.history.LocalDoseHistoryStore
 import org.json.JSONArray
 import org.junit.After
 import org.junit.Assert.*

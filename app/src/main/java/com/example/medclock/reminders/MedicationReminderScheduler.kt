@@ -14,11 +14,15 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import com.example.medclock.MainActivity
-import com.example.medclock.data.MedClockDemoMedicationStore
+import com.example.medclock.R
+import com.example.medclock.supply.formatSupplyQuantity
+import com.example.medclock.data.MedicationStore
 import com.example.medclock.data.MedicationReminderStatusStore
 import com.example.medclock.data.SavedMedication
 import com.example.medclock.history.DoseOccurrence
 import com.example.medclock.history.DoseResponseController
+import com.example.medclock.schedule.nextScheduledAlarm
+import java.time.Instant
 import java.time.LocalTime
 import java.time.ZonedDateTime
 
@@ -42,7 +46,7 @@ class MedicationReminderScheduler(context: Context) {
         ) as AlarmManager
 
     private val medicationStore =
-        MedClockDemoMedicationStore(appContext)
+        MedicationStore(appContext)
 
     private val statusStore =
         MedicationReminderStatusStore(appContext)
@@ -142,6 +146,11 @@ class MedicationReminderScheduler(context: Context) {
 
     // Restore reminders after the device restarts.
     fun restoreAllReminders() {
+        // Cancel and re-arm legacy custom alarms at the saved dose times.
+        if (!medicationStore.resetCustomReminderTimes()) {
+            android.util.Log.w("MedClock", "Could not reset previous notification times")
+            return
+        }
 
         medicationStore.getMedications().forEach { medication ->
             scheduleMedication(medication)
@@ -165,13 +174,7 @@ class MedicationReminderScheduler(context: Context) {
 
         val now = ZonedDateTime.now()
 
-        var nextDose = now.toLocalDate()
-            .atTime(parsedTime)
-            .atZone(now.zone)
-
-        if (!nextDose.isAfter(now)) {
-            nextDose = now.toLocalDate().plusDays(1).atTime(parsedTime).atZone(now.zone)
-        }
+        val nextDose = nextScheduledAlarm(now, parsedTime, medication.weekdays) ?: return false
         val scheduled = runCatching { scheduledDoseInstant(nextDose, doseTime) }.getOrNull() ?: return false
 
         val pendingIntent = reminderPendingIntent(
@@ -282,7 +285,7 @@ class MedicationReminderReceiver : BroadcastReceiver() {
                 ?: return
 
         val medication =
-            MedClockDemoMedicationStore(context)
+            MedicationStore(context)
                 .getMedications()
                 .firstOrNull {
                     it.id == medicationId
@@ -304,11 +307,16 @@ class MedicationReminderReceiver : BroadcastReceiver() {
         val scheduledTime = intent.getLongExtra(EXTRA_SCHEDULED_DOSE_MILLIS, -1L).takeIf { it >= 0L }
             ?: runCatching { legacyDoseInstant(ZonedDateTime.now(), expectedReminderTime, doseTime) }.getOrNull()
             ?: return
+        // Check the saved dose date, not the time the receiver happened to run.
+        if (Instant.ofEpochMilli(scheduledTime).atZone(java.time.ZoneId.systemDefault()).dayOfWeek.value !in medication.weekdays) {
+            MedicationReminderScheduler(context).scheduleSingleDose(medicationId, doseTime)
+            return
+        }
         val occurrence = DoseOccurrence(medication.id, medication.name, scheduledTime)
         val responses = DoseResponseController(context)
         if (responses.alreadyDelivered(occurrence, doseTime)) return
 
-        // Schedule the next daily occurrence.
+        // Schedule the next selected-day occurrence.
         MedicationReminderScheduler(context)
             .scheduleSingleDose(medicationId, doseTime)
 
@@ -374,17 +382,12 @@ class MedicationReminderReceiver : BroadcastReceiver() {
             }
 
         val quantity = medication.doseQuantities[doseTime]
-        val doseDescription = if (quantity == null) {
-            "Dose quantity not recorded"
-        } else {
-            "$quantity ${medication.supplyUnit}"
-        }
-        val notificationText = "${medication.name} (${medication.dosage}) — $doseDescription. Scheduled dose: $doseTime."
+        val notificationText = if (quantity == null) medication.dosage
+            else "${formatSupplyQuantity(quantity)} ${medication.supplyUnit} · ${medication.dosage}"
         val notification = builder
-            .setSmallIcon(
-                android.R.drawable.ic_dialog_info
-            )
-            .setContentTitle("Medication Reminder")
+            .setSmallIcon(R.drawable.ic_medclock_notification)
+            .setColor(0xFF006B60.toInt())
+            .setContentTitle(medication.name)
             .setContentText(notificationText)
             .setStyle(Notification.BigTextStyle().bigText(notificationText))
             .setVisibility(Notification.VISIBILITY_PRIVATE)

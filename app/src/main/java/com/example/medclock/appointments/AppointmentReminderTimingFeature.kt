@@ -3,27 +3,23 @@ package com.example.medclock.appointments
 
 import com.example.medclock.data.migratedPreferences
 import android.content.Context
-import android.text.format.DateFormat
 import androidx.compose.ui.Alignment
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.ui.semantics.Role
 import com.example.medclock.ui.theme.*
-import com.example.medclock.reminders.displayClockTime
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.LocalTime
-import java.time.format.DateTimeFormatter
 
 /**
  * Independent appointment reminder timing storage.
@@ -53,7 +49,7 @@ class AppointmentTimingStore(context: Context) {
             return false
         }
 
-        if (minutesBefore !in 1..10080) {
+        if (minutesBefore !in 0..MAX_APPOINTMENT_LEAD_MINUTES) {
             return false
         }
 
@@ -86,7 +82,7 @@ class AppointmentTimingStore(context: Context) {
             30
         )
 
-        return if (saved in 1..10080) saved else 30
+        return if (saved in 0..MAX_APPOINTMENT_LEAD_MINUTES) saved else 30
     }
 
     /**
@@ -102,7 +98,7 @@ class AppointmentTimingStore(context: Context) {
         minutesBefore: Int
     ): LocalDateTime? {
 
-        if (minutesBefore !in 1..10080) {
+        if (minutesBefore !in 0..MAX_APPOINTMENT_LEAD_MINUTES) {
             return null
         }
 
@@ -118,10 +114,71 @@ class AppointmentTimingStore(context: Context) {
     }
 }
 
-/**
- * Loads the selected appointment and its reminder
- * timing setting.
- */
+/** Shared reminder selector used by both appointment creation and editing. */
+@Composable
+internal fun AppointmentReminderLeadField(
+    amount: String,
+    unit: String,
+    onAmountChange: (String) -> Unit,
+    onUnitChange: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("Remind me", style = MaterialTheme.typography.titleMedium)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (unit != REMINDER_NONE && unit != REMINDER_AT_VISIT) {
+                OutlinedTextField(amount, onAmountChange,
+                    label = { Text("How long") }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.weight(1f).testTag("appointmentReminderAmount"))
+            }
+            Box(Modifier.weight(if (unit == REMINDER_NONE || unit == REMINDER_AT_VISIT) 1f else 1.65f)) {
+                OutlinedButton(onClick = { expanded = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("appointmentReminderUnit")) {
+                    Text(if (unit in listOf(REMINDER_NONE, REMINDER_AT_VISIT)) unit else "$unit before", modifier = Modifier.weight(1f))
+                    MedClockIcon(MedSymbol.Chevron)
+                }
+                DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                    reminderLeadUnits.forEach { choice ->
+                        DropdownMenuItem(text = { Text(if (choice in listOf(REMINDER_NONE, REMINDER_AT_VISIT)) choice else "$choice before") },
+                            onClick = { expanded = false; onUnitChange(choice) })
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Save the choice and refresh the existing alarm. Restore the previous settings on failure. */
+internal fun applyAppointmentReminderChoice(
+    appointmentId: String,
+    minutes: Int,
+    timingStore: AppointmentTimingStore,
+    scheduler: AppointmentReminderScheduler
+): AppointmentReminderResult {
+    if (minutes != NO_APPOINTMENT_REMINDER && minutes !in 0..MAX_APPOINTMENT_LEAD_MINUTES) return AppointmentReminderResult.INVALID_APPOINTMENT_TIME
+    val previous = timingStore.getLeadTime(appointmentId)
+    val previousEnabled = scheduler.isReminderEnabled(appointmentId)
+    val wasScheduled = scheduler.isReminderScheduled(appointmentId)
+    val result = runCatching {
+        if (minutes == NO_APPOINTMENT_REMINDER) {
+            if (scheduler.setReminderEnabled(appointmentId, false)) AppointmentReminderResult.REMINDER_DISABLED
+            else AppointmentReminderResult.SCHEDULING_FAILED
+        } else if (!timingStore.saveLeadTime(appointmentId, minutes) || !scheduler.setReminderEnabled(appointmentId, true)) {
+            AppointmentReminderResult.SCHEDULING_FAILED
+        } else scheduler.refreshAppointmentReminder(appointmentId)
+    }.getOrDefault(AppointmentReminderResult.SCHEDULING_FAILED)
+    if (result == AppointmentReminderResult.SCHEDULED_EXACT || result == AppointmentReminderResult.SCHEDULED_INEXACT ||
+        (minutes == NO_APPOINTMENT_REMINDER && result == AppointmentReminderResult.REMINDER_DISABLED)) return result
+    runCatching {
+        timingStore.saveLeadTime(appointmentId, previous)
+        scheduler.setReminderEnabled(appointmentId, previousEnabled)
+        if (previousEnabled && wasScheduled) scheduler.scheduleReminder(appointmentId)
+        else scheduler.cancelReminder(appointmentId)
+    }
+    return result
+}
+
 @Composable
 fun AppointmentReminderTimingScreen(
     appointmentId: String,
@@ -129,76 +186,28 @@ fun AppointmentReminderTimingScreen(
     onCancel: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-
     val context = LocalContext.current
-
-    val timingStore = remember(context) {
-        AppointmentTimingStore(context)
-    }
-
-    val appointmentStore = remember(context) {
-        AppointmentStore(context)
-    }
-
-    val appointment = remember(
-        appointmentId,
-        appointmentStore
-    ) {
-        appointmentStore.getAppointment(appointmentId)
-    }
-
+    val timingStore = remember(context) { AppointmentTimingStore(context) }
+    val scheduler = remember(context) { AppointmentReminderScheduler(context) }
+    val store = remember(context) { AppointmentStore(context) }
+    val appointment = remember(appointmentId, store) { store.getAppointment(appointmentId) }
     if (appointment == null) {
-
-        Column(
-            modifier = modifier
-                .fillMaxSize()
-                .padding(16.dp),
-            verticalArrangement =
-                Arrangement.spacedBy(16.dp)
-        ) {
-
-            Text(
-                "Appointment not found.",
-                style = MaterialTheme.typography.headlineSmall
-            )
-
-            TextButton(onClick = onCancel) {
-                Text("Back")
-            }
+        Column(modifier.padding(16.dp)) {
+            Text("Appointment not found.")
+            TextButton(onClick = onCancel) { Text("Back") }
         }
-
     } else {
-
-        AppointmentReminderTimingContent(
-            appointment = appointment,
-            initialMinutes = timingStore.getLeadTime(
-                appointment.id
-            ),
+        AppointmentReminderTimingContent(appointment = appointment,
+            initialMinutes = if (scheduler.isReminderEnabled(appointmentId)) timingStore.getLeadTime(appointmentId) else NO_APPOINTMENT_REMINDER,
             onSave = { minutes ->
-
-                val saved = timingStore.saveLeadTime(
-                    appointment.id,
-                    minutes
-                )
-
-                if (saved) {
-                    onSaved(minutes)
-                }
-
+                val result = applyAppointmentReminderChoice(appointmentId, minutes, timingStore, scheduler)
+                val saved = result in listOf(AppointmentReminderResult.SCHEDULED_EXACT, AppointmentReminderResult.SCHEDULED_INEXACT, AppointmentReminderResult.REMINDER_DISABLED)
+                if (saved) onSaved(minutes)
                 saved
-            },
-            onCancel = onCancel,
-            modifier = modifier
-        )
+            }, onCancel = onCancel, modifier = modifier)
     }
 }
 
-/**
- * Reminder timing form.
- *
- * Changes are only saved when Save is pressed.
- * Cancel does not modify stored settings.
- */
 @Composable
 fun AppointmentReminderTimingContent(
     appointment: Appointment,
@@ -207,195 +216,25 @@ fun AppointmentReminderTimingContent(
     onCancel: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-
-    val standardOptions = listOf(
-        15 to "15 minutes before",
-        30 to "30 minutes before",
-        60 to "1 hour before",
-        1440 to "1 day before",
-        2880 to "2 days before"
-    )
-
-    var selectedOption by remember(
-        appointment.id,
-        initialMinutes
-    ) {
-        mutableIntStateOf(
-            if (standardOptions.any {
-                    it.first == initialMinutes
-                }
-            ) {
-                initialMinutes
-            } else {
-                -1
+    val draft = remember(appointment.id, initialMinutes) { appointmentReminderDraft(initialMinutes) }
+    var amount by rememberSaveable(appointment.id, initialMinutes) { mutableStateOf(draft.first) }
+    var unit by rememberSaveable(appointment.id, initialMinutes) { mutableStateOf(draft.second) }
+    var error by rememberSaveable(appointment.id) { mutableStateOf<String?>(null) }
+    val visit = remember(appointment) { runCatching { LocalDateTime.of(LocalDate.parse(appointment.date), LocalTime.parse(appointment.time)) }.getOrNull() }
+    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text("Change Reminder", style = MaterialTheme.typography.headlineMedium)
+        AppointmentReminderLeadField(amount, unit, { amount = it; error = null }, { unit = it; error = null })
+        error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+        Button(onClick = {
+            val minutes = appointmentReminderMinutes(amount, unit)
+            error = when {
+                minutes == null -> "Enter a whole number from 1 minute to 7 days."
+                visit == null -> "Invalid appointment date or time."
+                !appointmentReminderIsFuture(visit, minutes, LocalDateTime.now()) -> "Choose a reminder time in the future."
+                !onSave(minutes) -> "Could not save the reminder. Try again."
+                else -> null
             }
-        )
-    }
-
-    var customMinutes by remember(
-        appointment.id,
-        initialMinutes
-    ) {
-        mutableStateOf(
-            initialMinutes.toString()
-        )
-    }
-
-    var error by remember(appointment.id) {
-        mutableStateOf<String?>(null)
-    }
-
-    val appointmentTime = remember(appointment) {
-        runCatching {
-            LocalDateTime.of(
-                LocalDate.parse(appointment.date),
-                LocalTime.parse(appointment.time)
-            )
-        }.getOrNull()
-    }
-
-    val is24Hour = DateFormat.is24HourFormat(LocalContext.current)
-    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Reminder Timing", style = MaterialTheme.typography.headlineMedium)
-        MedSectionCard(appointment.doctor.ifBlank { appointment.title }, MedSymbol.Calendar) {
-            Text("${displayAppointmentDate(appointment.date)}, ${displayClockTime(appointment.time, is24Hour)}",
-                style = MaterialTheme.typography.bodyLarge)
-        }
-        Text("Remind me", style = MaterialTheme.typography.titleLarge)
-        (standardOptions + (-1 to "Custom")).forEach { option ->
-            val selected = selectedOption == option.first
-            OutlinedCard(modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.outlinedCardColors(containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)) {
-                Row(Modifier.fillMaxWidth().selectable(selected = selected, role = Role.RadioButton,
-                    onClick = { selectedOption = option.first; error = null }).heightIn(min = 56.dp).padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    RadioButton(selected = selected, onClick = null)
-                    Text(option.second, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-                }
-            }
-        }
-        if (selectedOption == -1) {
-            OutlinedTextField(value = customMinutes, onValueChange = { customMinutes = it; error = null },
-                label = { Text("Minutes before") }, supportingText = { Text("1 minute to 7 days") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                modifier = Modifier.fillMaxWidth(), singleLine = true)
-        }
-
-        val chosenMinutes = if (
-            selectedOption == -1
-        ) {
-            customMinutes.trim().toIntOrNull()
-        } else {
-            selectedOption
-        }
-
-        if (
-            chosenMinutes != null &&
-            chosenMinutes in 1..10080 &&
-            appointmentTime != null
-        ) {
-
-            val reminderTime =
-                appointmentTime.minusMinutes(
-                    chosenMinutes.toLong()
-                )
-
-            MedSectionCard("Alert time", MedSymbol.Bell) {
-                Text(displayAppointmentDate(reminderTime.toLocalDate().toString()), style = MaterialTheme.typography.bodyLarge)
-                Text(displayClockTime(reminderTime.toLocalTime().format(DateTimeFormatter.ofPattern("HH:mm")), is24Hour),
-                    style = MaterialTheme.typography.titleLarge)
-            }
-        }
-
-        error?.let { message ->
-
-            Text(
-                message,
-                color = MaterialTheme.colorScheme.error
-            )
-        }
-
-        Spacer(
-            modifier = Modifier.height(8.dp)
-        )
-
-        Button(
-            onClick = {
-
-                when {
-
-                    chosenMinutes == null -> {
-                        error = "Enter a valid number of minutes."
-                    }
-
-                    chosenMinutes !in 1..10080 -> {
-                        error =
-                            "Reminder time must be between " +
-                                    "1 minute and 7 days."
-                    }
-
-                    appointmentTime == null -> {
-                        error = "Invalid appointment date or time."
-                    }
-
-                    !appointmentTime
-                        .minusMinutes(chosenMinutes.toLong())
-                        .isAfter(LocalDateTime.now()) -> {
-
-                        error =
-                            "The reminder time must be in the future."
-                    }
-
-                    else -> {
-
-                        val saved = onSave(chosenMinutes)
-
-                        if (!saved) {
-                            error = "Could not save reminder timing."
-                        } else {
-                            error = null
-                        }
-                    }
-                }
-            },
-            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
-        ) {
-            Text("Save Reminder")
-        }
-
-        OutlinedButton(
-            onClick = onCancel,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
-        ) {
-            Text("Cancel")
-        }
-    }
-}
-
-/**
- * Design preview.
- *
- * This example does not modify stored appointments.
- */
-@Preview(showBackground = true)
-@Composable
-private fun AppointmentReminderTimingPreview() {
-
-    MaterialTheme {
-
-        AppointmentReminderTimingContent(
-            appointment = Appointment(
-                id = "preview-appointment",
-                title = "Medical Checkup",
-                date = "2027-12-02",
-                time = "10:30",
-                doctor = "Dr. Smith",
-                location = "Medical Clinic"
-            ),
-            initialMinutes = 30,
-            onSave = { true },
-            onCancel = {}
-        )
+        }, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Save Reminder") }
+        OutlinedButton(onClick = onCancel, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) { Text("Cancel") }
     }
 }

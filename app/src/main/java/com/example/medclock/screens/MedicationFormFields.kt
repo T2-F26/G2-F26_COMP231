@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -41,7 +43,13 @@ fun MedicationFormFields(
     dosageUnit: String,
     onDosageUnitChange: (String) -> Unit,
     modifier: Modifier = Modifier,
-    errors: Map<String, String> = emptyMap()
+    errors: Map<String, String> = emptyMap(),
+    strengthUnits: List<String> = DOSAGE_UNITS,
+    onNameNext: (() -> Unit)? = null,
+    onStrengthNext: (() -> Unit)? = null,
+    strengthModifier: Modifier = Modifier,
+    strengthUnitModifier: Modifier = Modifier,
+    formContent: @Composable () -> Unit = {}
 ) {
     val nameError = errors[MedicationFormKeys.NAME]
 
@@ -55,6 +63,8 @@ fun MedicationFormFields(
             label = { Text("Medication name") },
             placeholder = { Text("e.g. Paracetamol") },
             singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = if (onNameNext != null) ImeAction.Next else ImeAction.Default),
+            keyboardActions = KeyboardActions(onNext = { onNameNext?.invoke() }),
             isError = nameError != null,
             supportingText = if (nameError != null) {
                 { Text(nameError) }
@@ -66,13 +76,20 @@ fun MedicationFormFields(
                 .testTag("medicationNameInput")
         )
 
+        formContent()
         DosageAndUnitFields(
             dosage = dosage,
             onDosageChange = onDosageChange,
             dosageUnit = dosageUnit,
             onDosageUnitChange = onDosageUnitChange,
             dosageError = errors[MedicationFormKeys.DOSAGE],
-            dosageUnitError = errors[MedicationFormKeys.DOSAGE_UNIT]
+            dosageUnitError = errors[MedicationFormKeys.DOSAGE_UNIT],
+            amountLabel = "Strength",
+            unitLabel = "Strength unit",
+            units = strengthUnits,
+            onAmountNext = onStrengthNext,
+            amountModifier = strengthModifier,
+            unitModifier = strengthUnitModifier
         )
     }
 }
@@ -87,7 +104,13 @@ fun DosageAndUnitFields(
     modifier: Modifier = Modifier,
     dosageError: String? = null,
     dosageUnitError: String? = null,
-    testTagSuffix: String = ""
+    testTagSuffix: String = "",
+    amountLabel: String = "Dosage",
+    unitLabel: String = "Dosage unit",
+    units: List<String> = DOSAGE_UNITS,
+    onAmountNext: (() -> Unit)? = null,
+    amountModifier: Modifier = Modifier,
+    unitModifier: Modifier = Modifier
 ) {
     Column(
         modifier = modifier,
@@ -96,10 +119,13 @@ fun DosageAndUnitFields(
         OutlinedTextField(
             value = dosage,
             onValueChange = onDosageChange,
-            label = { Text("Dosage") },
+            label = { Text(amountLabel) },
+            enabled = units.isNotEmpty(),
             placeholder = { Text("e.g. 500") },
             singleLine = true,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal,
+                imeAction = if (onAmountNext != null) ImeAction.Next else ImeAction.Default),
+            keyboardActions = KeyboardActions(onNext = { onAmountNext?.invoke() }),
             isError = dosageError != null,
             supportingText = if (dosageError != null) {
                 { Text(dosageError) }
@@ -108,14 +134,18 @@ fun DosageAndUnitFields(
             },
             modifier = Modifier
                 .fillMaxWidth()
+                .then(amountModifier)
                 .testTag("dosageInput$testTagSuffix")
         )
 
         DosageUnitDropdown(
             selectedUnit = dosageUnit,
             onUnitSelected = onDosageUnitChange,
+            modifier = unitModifier,
             error = dosageUnitError,
-            testTag = "dosageUnitInput$testTagSuffix"
+            testTag = "dosageUnitInput$testTagSuffix",
+            fieldLabel = unitLabel,
+            units = units
         )
     }
 }
@@ -128,16 +158,19 @@ fun DosageUnitDropdown(
     modifier: Modifier = Modifier,
     error: String? = null,
     units: List<String> = DOSAGE_UNITS,
-    testTag: String = "dosageUnitInput"
+    testTag: String = "dosageUnitInput",
+    fieldLabel: String = "Dosage unit",
+    displayUnit: (String) -> String = { it }
 ) {
     var expanded by remember { mutableStateOf(false) }
 
     Box(modifier = modifier.fillMaxWidth()) {
         OutlinedTextField(
-            value = selectedUnit,
+            value = displayUnit(selectedUnit),
             onValueChange = {},
             readOnly = true,
-            label = { Text("Dosage unit") },
+            enabled = units.isNotEmpty(),
+            label = { Text(fieldLabel) },
             placeholder = { Text("Select a unit") },
             trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
             singleLine = true,
@@ -155,7 +188,7 @@ fun DosageUnitDropdown(
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .clickable(onClickLabel = "Choose dosage unit") { expanded = true }
+                .clickable(enabled = units.isNotEmpty(), onClickLabel = "Choose $fieldLabel") { expanded = true }
                 .testTag("$testTag-open")
         )
 
@@ -165,7 +198,7 @@ fun DosageUnitDropdown(
         ) {
             units.forEach { unit ->
                 DropdownMenuItem(
-                    text = { Text(unit) },
+                    text = { Text(displayUnit(unit)) },
                     onClick = {
                         onUnitSelected(unit)
                         expanded = false

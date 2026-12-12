@@ -1,26 +1,20 @@
 package com.example.medclock.appointments
 
-import java.time.LocalDateTime
-
+// One shared model for the existing on-device records, UI and reminder receiver.
 data class Appointment(
     val id: String,
-    val doctor: String,
-    val location: String,
-    val dateTime: LocalDateTime,
-    val notes: String = "",
-    val reminderEnabled: Boolean = true,
-    /** How long before the visit the reminder fires (US-22). Align with the team's US-22 setting. */
-    val reminderLeadMinutes: Long = 60
-) {
-    /** When the reminder should fire. */
-    val reminderTime: LocalDateTime get() = dateTime.minusMinutes(reminderLeadMinutes)
-}
+    val title: String,
+    val date: String,
+    val time: String,
+    val doctor: String = "",
+    val location: String = "",
+    val notes: String = ""
+)
+
 
 sealed interface AppointmentResult {
-    data class Success(val appointment: Appointment) : AppointmentResult
-
-    /** Validation failed; nothing was saved and the previous record is untouched. */
+    data class Success(val appointment: Appointment, val reminder: AppointmentReminderResult) : AppointmentResult
     data class Invalid(val errors: Map<String, String>) : AppointmentResult
-
     data object NotFound : AppointmentResult
+    data object SaveFailed : AppointmentResult
 }

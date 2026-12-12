@@ -8,9 +8,8 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.util.Log
-import com.example.medclock.data.MedClockDemoMedicationStore
+import com.example.medclock.data.MedicationStore
 import com.example.medclock.data.SavedMedication
-import com.example.medclock.iteration2.LowSupplyNotifier
 import org.json.JSONArray
 
 /** Connects the merged reminder updater and notifier to the shared medication store. */
@@ -26,7 +25,7 @@ class LowSupplyCoordinator(context: Context) {
         override fun cancel(medicationId: String) = cancelLowSupplyNotification(app, medicationId)
     })
 
-    fun refresh(medications: List<SavedMedication> = MedClockDemoMedicationStore(app).getMedications(),
+    fun refresh(medications: List<SavedMedication> = MedicationStore(app).getMedications(),
                 now: Long = System.currentTimeMillis(), restore: Boolean = false) = synchronized(prefs) {
         val ids = medications.map { it.id }.toSet()
         // Cancel warnings for deleted medications and reset their episode marker.
@@ -48,6 +47,7 @@ class LowSupplyCoordinator(context: Context) {
                 // as its estimate changes, but do not repeatedly resurrect a dismissed alert.
                 val signature = JSONArray().put(medication.name).put(medication.supplyQuantity)
                     .put(medication.stockUpdatedAtMillis).put(medication.supplyUnit)
+                    .put(medication.weekdays.sorted().joinToString(","))
                     .put(medication.doseTimes.sorted().joinToString(";") { "$it=${medication.doseQuantities[it]}" }).toString()
                 val previous = prefs.getString(key, null)
                 val visible = notifications.activeNotifications.any { it.tag == lowSupplyNotificationTag(medication.id) && it.id == 1 }
