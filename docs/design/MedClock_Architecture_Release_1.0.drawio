@@ -1,0 +1,142 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" agent="MedClock documentation" version="24.0.0">
+  <diagram id="architecture-release" name="Architecture - Release 1.0">
+    <mxGraphModel dx="1120" dy="1315" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1120" pageHeight="1315" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="&lt;div style=&quot;font-family:Arial;line-height:1.13;&quot;&gt;&lt;div style=&quot;font-size:32px;font-weight:bold;&quot;&gt;MedClock - Architectural Diagram&lt;/div&gt;&lt;/div&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;spacing=0;fontFamily=Arial;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="20" y="0" width="1080" height="56" as="geometry" />
+        </mxCell>
+        <mxCell id="user" value="" style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="385" y="104" width="350" height="65" as="geometry" />
+        </mxCell>
+        <mxCell id="user_label" value="&lt;div style=&quot;font-family:Arial;line-height:1.13;&quot;&gt;&lt;div style=&quot;font-size:26px;font-weight:bold;&quot;&gt;User&lt;/div&gt;&lt;/div&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;spacing=0;fontFamily=Arial;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="393" y="108" width="334" height="57" as="geometry" />
+        </mxCell>
+        <mxCell id="device" value="" style="rounded=1;absoluteArcSize=1;arcSize=120;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;shadow=0;dashed=1;dashPattern=8 5;" vertex="1" parent="1">
+          <mxGeometry x="20" y="214" width="1080" height="1020" as="geometry" />
+        </mxCell>
+        <mxCell id="device_title" value="&lt;div style=&quot;font-family:Arial;line-height:1.13;&quot;&gt;&lt;div style=&quot;font-size:20px;font-weight:bold;&quot;&gt;USER&amp;#x27;S MOBILE DEVICE&lt;/div&gt;&lt;/div&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;spacing=0;fontFamily=Arial;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="62" y="230" width="700" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="app" value="" style="rounded=1;absoluteArcSize=1;arcSize=78;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="60" y="279" width="980" height="650" as="geometry" />
+        </mxCell>
+        <mxCell id="app_title" value="&lt;div style=&quot;font-family:Arial;line-height:1.13;&quot;&gt;&lt;div style=&quot;font-size:23px;font-weight:bold;&quot;&gt;MEDCLOCK MOBILE&lt;/div&gt;&lt;div style=&quot;font-size:23px;font-weight:bold;&quot;&gt;APPLICATION&lt;/div&gt;&lt;/div&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;spacing=0;fontFamily=Arial;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="87" y="288" width="430" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="ui" value="" style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="100" y="359" width="900" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="ui_label" value="&lt;div style=&quot;font-family:Arial;line-height:1.13;&quot;&gt;&lt;div style=&quot;font-size:24px;font-weight:bold;&quot;&gt;User Interface&lt;/div&gt;&lt;div style=&quot;font-size:17px;&quot;&gt;Enter and view medication information, supply, appointments, history and support&lt;/div&gt;&lt;/div&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;spacing=0;fontFamily=Arial;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="108" y="363" width="884" height="102" as="geometry" />
+        </mxCell>
+        <mxCell id="logic" value="" style="rounded=1;absoluteArcSize=1;arcSize=40;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="100" y="559" width="900" height="310" as="geometry" />
+        </mxCell>
+        <mxCell id="logic_title" value="&lt;div style=&quot;font-family:Arial;line-height:1.13;&quot;&gt;&lt;div style=&quot;font-size:23px;font-weight:bold;&quot;&gt;APPLICATION LOGIC&lt;/div&gt;&lt;/div&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;spacing=0;fontFamily=Arial;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="122" y="570" width="800" height="31" as="geometry" />
+        </mxCell>
+        <mxCell id="med" value="" style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="130" y="624" width="250" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="med_label" value="&lt;div style=&quot;font-family:Arial;line-height:1.13;&quot;&gt;&lt;div style=&quot;font-size:19px;font-weight:bold;&quot;&gt;Medication Management&lt;/div&gt;&lt;div style=&quot;font-size:17px;&quot;&gt;Details &amp;amp; schedules&lt;/div&gt;&lt;/div&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;spacing=0;fontFamily=Arial;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="138" y="628" width="234" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="appt" value="" style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="415" y="624" width="270" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="appt_label" value="&lt;div style=&quot;font-family:Arial;line-height:1.13;&quot;&gt;&lt;div style=&quot;font-size:19px;font-weight:bold;&quot;&gt;Appointment Management&lt;/div&gt;&lt;div style=&quot;font-size:17px;&quot;&gt;Dates, times &amp;amp; details&lt;/div&gt;&lt;/div&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;spacing=0;fontFamily=Arial;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="423" y="628" width="254" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="history" value="" style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="720" y="624" width="250" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="history_label" value="&lt;div style=&quot;font-family:Arial;line-height:1.13;&quot;&gt;&lt;div style=&quot;font-size:20px;font-weight:bold;&quot;&gt;Medication History&lt;/div&gt;&lt;div style=&quot;font-size:16px;&quot;&gt;Taken / Not Taken / Missed*&lt;/div&gt;&lt;/div&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;spacing=0;fontFamily=Arial;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="728" y="628" width="234" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="supply" value="" style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="130" y="759" width="280" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="supply_label" value="&lt;div style=&quot;font-family:Arial;line-height:1.13;&quot;&gt;&lt;div style=&quot;font-size:20px;font-weight:bold;&quot;&gt;Supply &amp;amp; Refill Tracking&lt;/div&gt;&lt;div style=&quot;font-size:17px;&quot;&gt;Quantity, refill date&lt;/div&gt;&lt;div style=&quot;font-size:17px;&quot;&gt;&amp;amp; 7-day warning&lt;/div&gt;&lt;/div&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;spacing=0;fontFamily=Arial;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="138" y="763" width="264" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="support" value="" style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="430" y="759" width="240" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="support_label" value="&lt;div style=&quot;font-family:Arial;line-height:1.13;&quot;&gt;&lt;div style=&quot;font-size:20px;font-weight:bold;&quot;&gt;Help &amp;amp; Support&lt;/div&gt;&lt;div style=&quot;font-size:17px;&quot;&gt;Offline guides &amp;amp;&lt;/div&gt;&lt;div style=&quot;font-size:17px;&quot;&gt;technical support&lt;/div&gt;&lt;/div&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;spacing=0;fontFamily=Arial;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="438" y="763" width="224" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="reminder" value="" style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="690" y="759" width="280" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="reminder_label" value="&lt;div style=&quot;font-family:Arial;line-height:1.13;&quot;&gt;&lt;div style=&quot;font-size:21px;font-weight:bold;&quot;&gt;Reminder Scheduling&lt;/div&gt;&lt;div style=&quot;font-size:17px;&quot;&gt;Medication, appointment&lt;/div&gt;&lt;div style=&quot;font-size:17px;&quot;&gt;&amp;amp; low-supply reminders&lt;/div&gt;&lt;/div&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;spacing=0;fontFamily=Arial;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="698" y="763" width="264" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="storage" value="" style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="100" y="1064" width="300" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="storage_label" value="&lt;div style=&quot;font-family:Arial;line-height:1.13;&quot;&gt;&lt;div style=&quot;font-size:23px;font-weight:bold;&quot;&gt;Local Storage&lt;/div&gt;&lt;div style=&quot;font-size:16px;&quot;&gt;SharedPreferences / JSON&lt;/div&gt;&lt;div style=&quot;font-size:16px;&quot;&gt;Medication, supply, appointment,&lt;/div&gt;&lt;div style=&quot;font-size:16px;&quot;&gt;history &amp;amp; settings records&lt;/div&gt;&lt;/div&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;spacing=0;fontFamily=Arial;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="108" y="1068" width="284" height="102" as="geometry" />
+        </mxCell>
+        <mxCell id="email" value="" style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="425" y="1064" width="250" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="email_label" value="&lt;div style=&quot;font-family:Arial;line-height:1.13;&quot;&gt;&lt;div style=&quot;font-size:21px;font-weight:bold;&quot;&gt;Email Application&lt;/div&gt;&lt;div style=&quot;font-size:16px;&quot;&gt;Optional support email&lt;/div&gt;&lt;div style=&quot;font-size:16px;&quot;&gt;via external email app&lt;/div&gt;&lt;/div&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;spacing=0;fontFamily=Arial;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="433" y="1068" width="234" height="102" as="geometry" />
+        </mxCell>
+        <mxCell id="android" value="" style="rounded=1;absoluteArcSize=1;arcSize=12;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;strokeWidth=2;shadow=0;" vertex="1" parent="1">
+          <mxGeometry x="700" y="1064" width="300" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="android_label" value="&lt;div style=&quot;font-family:Arial;line-height:1.13;&quot;&gt;&lt;div style=&quot;font-size:20px;font-weight:bold;&quot;&gt;Android Reminder Services&lt;/div&gt;&lt;div style=&quot;font-size:16px;&quot;&gt;AlarmManager / NotificationManager&lt;/div&gt;&lt;div style=&quot;font-size:16px;&quot;&gt;Triggers alarms &amp;amp; displays reminders&lt;/div&gt;&lt;/div&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;spacing=0;fontFamily=Arial;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="708" y="1068" width="284" height="102" as="geometry" />
+        </mxCell>
+        <mxCell id="user_ui" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=2;endArrow=block;endFill=1;endSize=8;startArrow=block;startFill=1;startSize=8;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5111111111111111;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="user" target="ui">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ui_logic" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=2;endArrow=block;endFill=1;endSize=8;startArrow=block;startFill=1;startSize=8;exitX=0.4;exitY=1.0;exitDx=0;exitDy=0;entryX=0.4;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="ui" target="logic">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="logic_storage" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=2;endArrow=block;endFill=1;endSize=8;startArrow=block;startFill=1;startSize=8;exitX=0.16666666666666666;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="logic" target="storage">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="support_email" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=2;endArrow=block;endFill=1;endSize=8;startArrow=none;exitX=0.5;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="support" target="email">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="reminder_android" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=2;endArrow=block;endFill=1;endSize=8;startArrow=block;startFill=1;startSize=8;exitX=0.5714285714285714;exitY=1.0;exitDx=0;exitDy=0;entryX=0.5;entryY=0.0;entryDx=0;entryDy=0;" edge="1" parent="1" source="reminder" target="android">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="android_user" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=2;endArrow=block;endFill=1;endSize=8;startArrow=block;startFill=1;startSize=8;exitX=1.0;exitY=0.5;exitDx=0;exitDy=0;entryX=1.0;entryY=0.49230769230769234;entryDx=0;entryDy=0;" edge="1" parent="1" source="android" target="user">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1070" y="1119" />
+              <mxPoint x="1070" y="136" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="label_user_ui" value="&lt;div style=&quot;font-family:Arial;line-height:1.13;&quot;&gt;&lt;div style=&quot;font-size:18px;&quot;&gt;Enter / view information&lt;/div&gt;&lt;/div&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;spacing=0;fontFamily=Arial;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="680" y="176" width="250" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="label_ui_logic" value="&lt;div style=&quot;font-family:Arial;line-height:1.13;&quot;&gt;&lt;div style=&quot;font-size:18px;&quot;&gt;User actions / results&lt;/div&gt;&lt;/div&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;whiteSpace=wrap;rounded=0;spacing=0;fontFamily=Arial;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="610" y="489" width="300" height="42" as="geometry" />
+        </mxCell>
+        <mxCell id="label_storage" value="&lt;div style=&quot;font-family:Arial;line-height:1.13;&quot;&gt;&lt;div style=&quot;font-size:18px;&quot;&gt;Save / retrieve&lt;/div&gt;&lt;div style=&quot;font-size:18px;&quot;&gt;information&lt;/div&gt;&lt;/div&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;spacing=0;fontFamily=Arial;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="267" y="962" width="145" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="label_email" value="&lt;div style=&quot;font-family:Arial;line-height:1.13;&quot;&gt;&lt;div style=&quot;font-size:17px;&quot;&gt;Open email draft&lt;/div&gt;&lt;div style=&quot;font-size:17px;&quot;&gt;(optional)&lt;/div&gt;&lt;/div&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;spacing=0;fontFamily=Arial;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="563" y="962" width="140" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="label_alarm" value="&lt;div style=&quot;font-family:Arial;line-height:1.13;&quot;&gt;&lt;div style=&quot;font-size:17px;&quot;&gt;Schedule / trigger&lt;/div&gt;&lt;div style=&quot;font-size:17px;&quot;&gt;local reminders&lt;/div&gt;&lt;/div&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;spacing=0;fontFamily=Arial;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="866" y="962" width="165" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="label_notification" value="&lt;div style=&quot;font-family:Arial;line-height:1.13;&quot;&gt;&lt;div style=&quot;font-size:17px;&quot;&gt;Display reminder /&lt;/div&gt;&lt;div style=&quot;font-size:17px;&quot;&gt;dose response&lt;/div&gt;&lt;/div&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;spacing=0;fontFamily=Arial;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="758" y="83" width="304" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="legend" value="&lt;div style=&quot;font-family:Arial;line-height:1.13;&quot;&gt;&lt;div style=&quot;font-size:16px;&quot;&gt;Health records stay on the device. *Automatic Missed status requires tracking to be enabled.&lt;/div&gt;&lt;div style=&quot;font-size:16px;&quot;&gt;Dashed boundary = mobile device; solid boundary = application. Arrows show information flow;&lt;/div&gt;&lt;div style=&quot;font-size:16px;&quot;&gt;double arrowheads indicate information exchanged in both directions.&lt;/div&gt;&lt;/div&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;rounded=0;spacing=0;fontFamily=Arial;fontColor=#000000;" vertex="1" parent="1">
+          <mxGeometry x="30" y="1250" width="1060" height="59" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

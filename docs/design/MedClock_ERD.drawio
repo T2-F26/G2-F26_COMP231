@@ -1,0 +1,260 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" type="device" version="24.7.17">
+  <diagram id="medclock-erd" name="MedClock ERD">
+    <mxGraphModel dx="1280" dy="1000" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1280" pageHeight="1010" math="0" shadow="0" background="#ffffff">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="MedClock — Entity Relationship Diagram" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=24;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="12" width="1240" height="36" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="Logical data model | App-private SharedPreferences and JSON" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=15;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="20" y="50" width="1240" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="mh" value="MEDICATION, SUPPLY AND DOSE HISTORY" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=14;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="25" y="88" width="775" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="ah" value="APPOINTMENTS" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=14;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="835" y="88" width="410" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="schedule" value="Medication Dose Schedule" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;swimlane;startSize=36;horizontal=1;rounded=0;fillColor=#ffffff;swimlaneFillColor=#ffffff;strokeColor=#000000;strokeWidth=1.3;fontSize=17;fontStyle=1;align=center;verticalAlign=middle;collapsible=0;container=1;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="25" y="125" width="310" height="172" as="geometry" />
+        </mxCell>
+        <mxCell id="schedule_r0" value="&lt;b&gt;ID/REF&lt;/b&gt;&amp;nbsp;&amp;nbsp; medicationId : String" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=9;fontSize=14;" vertex="1" parent="schedule">
+          <mxGeometry x="0" y="36" width="310" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="schedule_r1" value="&lt;b&gt;ID&lt;/b&gt;&amp;nbsp;&amp;nbsp; doseTime : String" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=9;fontSize=14;" vertex="1" parent="schedule">
+          <mxGeometry x="0" y="60" width="310" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="schedule_r2" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp; doseQuantity : Double (optional)" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=9;fontSize=14;" vertex="1" parent="schedule">
+          <mxGeometry x="0" y="84" width="310" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="schedule_r3" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp; reminderTimeOverride : String (optional)" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=9;fontSize=14;" vertex="1" parent="schedule">
+          <mxGeometry x="0" y="108" width="310" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="schedule_storage" value="Embedded in medication JSON&lt;br&gt;doseTimes / doseQuantities / reminderOverrides" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;rounded=0;strokeColor=#000000;strokeWidth=1;fillColor=#ffffff;align=center;verticalAlign=middle;fontSize=12;spacing=4;" vertex="1" parent="schedule">
+          <mxGeometry x="0" y="132" width="310" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="status" value="Medication Reminder Setting" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;swimlane;startSize=36;horizontal=1;rounded=0;fillColor=#ffffff;swimlaneFillColor=#ffffff;strokeColor=#000000;strokeWidth=1.3;fontSize=17;fontStyle=1;align=center;verticalAlign=middle;collapsible=0;container=1;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="25" y="375" width="310" height="124" as="geometry" />
+        </mxCell>
+        <mxCell id="status_r0" value="&lt;b&gt;ID/REF&lt;/b&gt;&amp;nbsp;&amp;nbsp; medicationId : String" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=9;fontSize=14;" vertex="1" parent="status">
+          <mxGeometry x="0" y="36" width="310" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="status_r1" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp; enabled : Boolean" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=9;fontSize=14;" vertex="1" parent="status">
+          <mxGeometry x="0" y="60" width="310" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="status_storage" value="medclock_reminder_settings&lt;br&gt;reminder_enabled_&amp;lt;medicationId&amp;gt;" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;rounded=0;strokeColor=#000000;strokeWidth=1;fillColor=#ffffff;align=center;verticalAlign=middle;fontSize=12;spacing=4;" vertex="1" parent="status">
+          <mxGeometry x="0" y="84" width="310" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="low" value="Low-Supply Alert State" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;swimlane;startSize=36;horizontal=1;rounded=0;fillColor=#ffffff;swimlaneFillColor=#ffffff;strokeColor=#000000;strokeWidth=1.3;fontSize=17;fontStyle=1;align=center;verticalAlign=middle;collapsible=0;container=1;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="25" y="600" width="310" height="148" as="geometry" />
+        </mxCell>
+        <mxCell id="low_r0" value="&lt;b&gt;ID/REF&lt;/b&gt;&amp;nbsp;&amp;nbsp; medicationId : String" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=9;fontSize=14;" vertex="1" parent="low">
+          <mxGeometry x="0" y="36" width="310" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="low_r1" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp; alertSignature : String" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=9;fontSize=14;" vertex="1" parent="low">
+          <mxGeometry x="0" y="60" width="310" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="low_r2" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp; estimatedDays : Int" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=9;fontSize=14;" vertex="1" parent="low">
+          <mxGeometry x="0" y="84" width="310" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="low_storage" value="medclock_low_supply_state&lt;br&gt;shown:&amp;lt;medicationId&amp;gt; (encoded string)" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;rounded=0;strokeColor=#000000;strokeWidth=1;fillColor=#ffffff;align=center;verticalAlign=middle;fontSize=12;spacing=4;" vertex="1" parent="low">
+          <mxGeometry x="0" y="108" width="310" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="med" value="Medication" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;swimlane;startSize=36;horizontal=1;rounded=0;fillColor=#ffffff;swimlaneFillColor=#ffffff;strokeColor=#000000;strokeWidth=1.3;fontSize=17;fontStyle=1;align=center;verticalAlign=middle;collapsible=0;container=1;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="425" y="160" width="365" height="292" as="geometry" />
+        </mxCell>
+        <mxCell id="med_r0" value="&lt;b&gt;ID&lt;/b&gt;&amp;nbsp;&amp;nbsp; id : String" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=9;fontSize=14;" vertex="1" parent="med">
+          <mxGeometry x="0" y="36" width="365" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="med_r1" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp; name : String" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=9;fontSize=14;" vertex="1" parent="med">
+          <mxGeometry x="0" y="60" width="365" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="med_r2" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp; dosage : String" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=9;fontSize=14;" vertex="1" parent="med">
+          <mxGeometry x="0" y="84" width="365" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="med_r3" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp; supplyQuantity : Double (optional)" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=9;fontSize=14;" vertex="1" parent="med">
+          <mxGeometry x="0" y="108" width="365" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="med_r4" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp; supplyUnit : String" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=9;fontSize=14;" vertex="1" parent="med">
+          <mxGeometry x="0" y="132" width="365" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="med_r5" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp; stockUpdatedAtMillis : Long (optional)" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=9;fontSize=14;" vertex="1" parent="med">
+          <mxGeometry x="0" y="156" width="365" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="med_r6" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp; weekdays : Set&amp;lt;Int&amp;gt;" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=9;fontSize=14;" vertex="1" parent="med">
+          <mxGeometry x="0" y="180" width="365" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="med_r7" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp; projectionStock : Double (optional)" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=9;fontSize=14;" vertex="1" parent="med">
+          <mxGeometry x="0" y="204" width="365" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="med_r8" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp; projectionUpdatedAtMillis : Long (optional)" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=9;fontSize=14;" vertex="1" parent="med">
+          <mxGeometry x="0" y="228" width="365" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="med_storage" value="medclock_demo_medications&lt;br&gt;medications (JSON array)" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;rounded=0;strokeColor=#000000;strokeWidth=1;fillColor=#ffffff;align=center;verticalAlign=middle;fontSize=12;spacing=4;" vertex="1" parent="med">
+          <mxGeometry x="0" y="252" width="365" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="history" value="Dose History Record" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;swimlane;startSize=36;horizontal=1;rounded=0;fillColor=#ffffff;swimlaneFillColor=#ffffff;strokeColor=#000000;strokeWidth=1.3;fontSize=17;fontStyle=1;align=center;verticalAlign=middle;collapsible=0;container=1;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="425" y="610" width="365" height="244" as="geometry" />
+        </mxCell>
+        <mxCell id="history_r0" value="&lt;b&gt;ID&lt;/b&gt;&amp;nbsp;&amp;nbsp; doseId : String" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=9;fontSize=14;" vertex="1" parent="history">
+          <mxGeometry x="0" y="36" width="365" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="history_r1" value="&lt;b&gt;REF&lt;/b&gt;&amp;nbsp;&amp;nbsp; medicationId : String" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=9;fontSize=14;" vertex="1" parent="history">
+          <mxGeometry x="0" y="60" width="365" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="history_r2" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp; medicationName : String" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=9;fontSize=14;" vertex="1" parent="history">
+          <mxGeometry x="0" y="84" width="365" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="history_r3" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp; scheduledTime : Long" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=9;fontSize=14;" vertex="1" parent="history">
+          <mxGeometry x="0" y="108" width="365" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="history_r4" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp; status : String" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=9;fontSize=14;" vertex="1" parent="history">
+          <mxGeometry x="0" y="132" width="365" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="history_r5" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp; responseTime : Long (optional)" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=9;fontSize=14;" vertex="1" parent="history">
+          <mxGeometry x="0" y="156" width="365" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="history_r6" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp; wasMissed : Boolean" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=9;fontSize=14;" vertex="1" parent="history">
+          <mxGeometry x="0" y="180" width="365" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="history_storage" value="medclock_dose_history&lt;br&gt;doseHistory (JSON array)" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;rounded=0;strokeColor=#000000;strokeWidth=1;fillColor=#ffffff;align=center;verticalAlign=middle;fontSize=12;spacing=4;" vertex="1" parent="history">
+          <mxGeometry x="0" y="204" width="365" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="appt" value="Appointment" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;swimlane;startSize=36;horizontal=1;rounded=0;fillColor=#ffffff;swimlaneFillColor=#ffffff;strokeColor=#000000;strokeWidth=1.3;fontSize=17;fontStyle=1;align=center;verticalAlign=middle;collapsible=0;container=1;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="880" y="160" width="365" height="244" as="geometry" />
+        </mxCell>
+        <mxCell id="appt_r0" value="&lt;b&gt;ID&lt;/b&gt;&amp;nbsp;&amp;nbsp; id : String" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=9;fontSize=14;" vertex="1" parent="appt">
+          <mxGeometry x="0" y="36" width="365" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="appt_r1" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp; title : String" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=9;fontSize=14;" vertex="1" parent="appt">
+          <mxGeometry x="0" y="60" width="365" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="appt_r2" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp; date : String" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=9;fontSize=14;" vertex="1" parent="appt">
+          <mxGeometry x="0" y="84" width="365" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="appt_r3" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp; time : String" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=9;fontSize=14;" vertex="1" parent="appt">
+          <mxGeometry x="0" y="108" width="365" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="appt_r4" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp; doctor : String" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=9;fontSize=14;" vertex="1" parent="appt">
+          <mxGeometry x="0" y="132" width="365" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="appt_r5" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp; location : String" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=9;fontSize=14;" vertex="1" parent="appt">
+          <mxGeometry x="0" y="156" width="365" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="appt_r6" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp; notes : String" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=9;fontSize=14;" vertex="1" parent="appt">
+          <mxGeometry x="0" y="180" width="365" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="appt_storage" value="appointment_records&lt;br&gt;appointment_&amp;lt;id&amp;gt; (JSON record)" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;rounded=0;strokeColor=#000000;strokeWidth=1;fillColor=#ffffff;align=center;verticalAlign=middle;fontSize=12;spacing=4;" vertex="1" parent="appt">
+          <mxGeometry x="0" y="204" width="365" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="apptset" value="Appointment Reminder Setting" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;swimlane;startSize=36;horizontal=1;rounded=0;fillColor=#ffffff;swimlaneFillColor=#ffffff;strokeColor=#000000;strokeWidth=1.3;fontSize=17;fontStyle=1;align=center;verticalAlign=middle;collapsible=0;container=1;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="880" y="500" width="365" height="172" as="geometry" />
+        </mxCell>
+        <mxCell id="apptset_r0" value="&lt;b&gt;ID/REF&lt;/b&gt;&amp;nbsp;&amp;nbsp; appointmentId : String" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=9;fontSize=14;" vertex="1" parent="apptset">
+          <mxGeometry x="0" y="36" width="365" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="apptset_r1" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp; leadMinutes : Int" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=9;fontSize=14;" vertex="1" parent="apptset">
+          <mxGeometry x="0" y="60" width="365" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="apptset_r2" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp; enabled : Boolean" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=9;fontSize=14;" vertex="1" parent="apptset">
+          <mxGeometry x="0" y="84" width="365" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="apptset_r3" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp; scheduled : Boolean (registry membership)" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=9;fontSize=14;" vertex="1" parent="apptset">
+          <mxGeometry x="0" y="108" width="365" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="apptset_storage" value="appointment_reminder_timing&lt;br&gt;appointment_alarm_registry" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;rounded=0;strokeColor=#000000;strokeWidth=1;fillColor=#ffffff;align=center;verticalAlign=middle;fontSize=12;spacing=4;" vertex="1" parent="apptset">
+          <mxGeometry x="0" y="132" width="365" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;startArrow=none;endArrow=none;exitX=0;exitY=0.12;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="med" target="schedule">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="380" y="195" />
+              <mxPoint x="380" y="211" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e1a" value="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="388" y="174" width="34" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="e1b" value="0..*" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="338" y="190" width="40" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;startArrow=none;endArrow=none;exitX=0;exitY=0.72;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="med" target="status">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="365" y="370" />
+              <mxPoint x="365" y="437" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e2a" value="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="388" y="346" width="34" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="e2b" value="0..1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="338" y="414" width="45" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;startArrow=none;endArrow=none;exitX=0;exitY=0.92;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="med" target="low">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="390" y="429" />
+              <mxPoint x="390" y="674" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e3a" value="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="387" y="410" width="34" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="e3b" value="0..1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="338" y="650" width="45" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;startArrow=none;endArrow=none;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="med" target="history">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4a" value="0..1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="615" y="455" width="45" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="e4b" value="0..*" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="615" y="584" width="45" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="e4label" value="records dose responses" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=12;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="619" y="517" width="160" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" style="edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;strokeColor=#000000;strokeWidth=1.3;startArrow=none;endArrow=none;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="appt" target="apptset">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5a" value="1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1068" y="407" width="34" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="e5b" value="0..1" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="1068" y="476" width="45" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="e5label" value="reminder settings" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=12;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="1070" y="443" width="165" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="track" value="History Tracking Preference" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;swimlane;startSize=36;horizontal=1;rounded=0;fillColor=#ffffff;swimlaneFillColor=#ffffff;strokeColor=#000000;strokeWidth=1.3;fontSize=17;fontStyle=1;align=center;verticalAlign=middle;collapsible=0;container=1;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="880" y="755" width="365" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="track_r0" value="&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp;&amp;nbsp; trackingEnabled : Boolean" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=9;fontSize=14;" vertex="1" parent="track">
+          <mxGeometry x="0" y="36" width="365" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="track_storage" value="medclock_dose_history&lt;br&gt;trackingEnabled (global setting)" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;rounded=0;strokeColor=#000000;strokeWidth=1;fillColor=#ffffff;align=center;verticalAlign=middle;fontSize=12;spacing=4;" vertex="1" parent="track">
+          <mxGeometry x="0" y="60" width="365" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="legend1" value="ID = logical identifier  |  REF = stored identifier reference  |  0..* = zero or more  |  0..1 = optional one" style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=13;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="25" y="865" width="1220" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="legend2" value="Identifiers and relationships are logical; SharedPreferences does not enforce SQL primary or foreign keys." style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=13;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="25" y="900" width="1220" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="legend3" value="Dose history may remain after medication removal. Refill dates are calculated, not stored. Alert-state fields and reminder settings represent encoded values." style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=13;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="25" y="930" width="1220" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="legend4" value="Scope: core medication, appointment and history data; transient alarm entries, UI preferences and bundled support resources are excluded." style="html=1;whiteSpace=wrap;fontFamily=Arial;fontColor=#000000;text;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;fontSize=12;fontStyle=0;" vertex="1" parent="1">
+          <mxGeometry x="25" y="965" width="1220" height="28" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

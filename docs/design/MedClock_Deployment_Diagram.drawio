@@ -1,0 +1,74 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net" compressed="false">
+  <diagram id="medclock-deployment" name="MedClock Deployment Diagram">
+    <mxGraphModel dx="1100" dy="760" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1100" pageHeight="760" math="0" shadow="0" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="MedClock — Deployment Diagram" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;fontColor=#000000;align=center;verticalAlign=middle;fontSize=25;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="30" y="15" width="1040" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="Release 1.0 • Local Android deployment" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;fontColor=#000000;align=center;verticalAlign=middle;fontSize=15;" vertex="1" parent="1">
+          <mxGeometry x="30" y="52" width="1040" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="device" value="" style="html=1;whiteSpace=wrap;strokeColor=#000000;fillColor=#FFFFFF;fontColor=#000000;rounded=0;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=15;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="1">
+          <mxGeometry x="30" y="90" width="1040" height="610" as="geometry" />
+        </mxCell>
+        <mxCell id="device_title" value="&lt;b&gt;«device» Android smartphone / tablet&lt;/b&gt;" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;fontColor=#000000;align=center;verticalAlign=middle;fontSize=19;" vertex="1" parent="device">
+          <mxGeometry x="20" y="8" width="1000" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="os" value="" style="html=1;whiteSpace=wrap;strokeColor=#000000;fillColor=#FFFFFF;fontColor=#000000;rounded=0;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=15;container=1;collapsible=0;recursiveResize=0;" vertex="1" parent="device">
+          <mxGeometry x="25" y="58" width="990" height="525" as="geometry" />
+        </mxCell>
+        <mxCell id="os_title" value="&lt;b&gt;«executionEnvironment» Android OS and runtime&lt;/b&gt; — Android 8.0 (API 26) or later" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;fontColor=#000000;align=center;verticalAlign=middle;fontSize=17;" vertex="1" parent="os">
+          <mxGeometry x="15" y="10" width="960" height="35" as="geometry" />
+        </mxCell>
+        <mxCell id="app" value="&lt;div style=&quot;font-size:14px&quot;&gt;«artifact»&lt;/div&gt;&lt;div style=&quot;font-size:19px&quot;&gt;&lt;b&gt;MedClock APK — v1.0&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-size:15px;line-height:1.4;margin-top:8px&quot;&gt;com.example.medclock&lt;br&gt;Application code and UI resources&lt;br&gt;Four bundled offline guide videos&lt;/div&gt;" style="html=1;whiteSpace=wrap;strokeColor=#000000;fillColor=#FFFFFF;fontColor=#000000;rounded=0;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=15;spacing=10;" vertex="1" parent="os">
+          <mxGeometry x="315" y="74" width="360" height="146" as="geometry" />
+        </mxCell>
+        <mxCell id="storage" value="&lt;div style=&quot;font-size:14px&quot;&gt;«artifact»&lt;/div&gt;&lt;div style=&quot;font-size:19px&quot;&gt;&lt;b&gt;App-private data&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-size:15px;line-height:1.4;margin-top:8px&quot;&gt;SharedPreferences / JSON&lt;br&gt;Medications, appointments,&lt;br&gt;reminders, history and settings&lt;/div&gt;" style="html=1;whiteSpace=wrap;strokeColor=#000000;fillColor=#FFFFFF;fontColor=#000000;rounded=0;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=15;spacing=7;" vertex="1" parent="os">
+          <mxGeometry x="25" y="350" width="280" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="services" value="&lt;div style=&quot;font-size:14px&quot;&gt;«executionEnvironment»&lt;/div&gt;&lt;div style=&quot;font-size:19px&quot;&gt;&lt;b&gt;Android system services&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-size:15px;line-height:1.4;margin-top:8px&quot;&gt;AlarmManager&lt;br&gt;NotificationManager&lt;br&gt;Alarm and notification permissions&lt;/div&gt;" style="html=1;whiteSpace=wrap;strokeColor=#000000;fillColor=#FFFFFF;fontColor=#000000;rounded=0;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=15;spacing=7;" vertex="1" parent="os">
+          <mxGeometry x="350" y="350" width="290" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="mail" value="&lt;div style=&quot;font-size:14px&quot;&gt;«external app»&lt;/div&gt;&lt;div style=&quot;font-size:19px&quot;&gt;&lt;b&gt;Email application&lt;/b&gt;&lt;/div&gt;&lt;div style=&quot;font-size:15px;line-height:1.4;margin-top:8px&quot;&gt;Optional installed email client&lt;br&gt;Opens technical support draft&lt;/div&gt;" style="html=1;whiteSpace=wrap;strokeColor=#000000;fillColor=#FFFFFF;fontColor=#000000;rounded=0;strokeWidth=1.4;align=center;verticalAlign=middle;fontSize=15;spacing=7;" vertex="1" parent="os">
+          <mxGeometry x="685" y="350" width="280" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="store" value="" style="edgeStyle=segmentEdgeStyle;rounded=0;html=1;dashed=1;dashPattern=6 4;strokeColor=#000000;strokeWidth=1.4;endArrow=open;endFill=0;endSize=9;exitX=0.17;exitY=1;entryX=0.5;entryY=0;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" edge="1" parent="os" source="app" target="storage">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="376.2" y="260" />
+              <mxPoint x="165" y="260" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="android" value="" style="edgeStyle=segmentEdgeStyle;rounded=0;html=1;dashed=1;dashPattern=6 4;strokeColor=#000000;strokeWidth=1.4;endArrow=open;endFill=0;endSize=9;exitX=0.5;exitY=1;entryX=0.5;entryY=0;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" edge="1" parent="os" source="app" target="services">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="email" value="" style="edgeStyle=segmentEdgeStyle;rounded=0;html=1;dashed=1;dashPattern=6 4;strokeColor=#000000;strokeWidth=1.4;endArrow=open;endFill=0;endSize=9;exitX=0.83;exitY=1;entryX=0.5;entryY=0;exitDx=0;exitDy=0;entryDx=0;entryDy=0;" edge="1" parent="os" source="app" target="mail">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="613.8" y="260" />
+              <mxPoint x="825" y="260" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="store_label" value="Reads / writes records" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;fontColor=#000000;align=center;verticalAlign=middle;fontSize=15;fillColor=#FFFFFF;" vertex="1" parent="os">
+          <mxGeometry x="48" y="293" width="235" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="services_label" value="Uses local alarms&lt;br&gt;and notifications" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;fontColor=#000000;align=center;verticalAlign=middle;fontSize=15;fillColor=#FFFFFF;" vertex="1" parent="os">
+          <mxGeometry x="383" y="270" width="225" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="mail_label" value="Opens mailto intent&lt;br&gt;(optional)" style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;fontColor=#000000;align=center;verticalAlign=middle;fontSize=15;fillColor=#FFFFFF;" vertex="1" parent="os">
+          <mxGeometry x="715" y="270" width="220" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="footer" value="Core features operate offline; no application server or remote database is required." style="text;html=1;strokeColor=none;fillColor=none;whiteSpace=wrap;fontColor=#000000;align=center;verticalAlign=middle;fontSize=14;" vertex="1" parent="1">
+          <mxGeometry x="30" y="710" width="1040" height="28" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
