@@ -22,9 +22,11 @@ import org.json.JSONArray
  * Steps:
  * 1. Iterates over all active medication records.
  * 2. Evaluates `projectedSupplyCheck` to determine current estimated remaining supply days.
- * 3. Cancels warnings for deleted medications or medications whose supply exceeds threshold (> 7 days).
- * 4. Checks duplicate episode state to ensure one notification per low-supply episode per medication.
- * 5. Schedules next automated low-supply check alarm at the earliest next dose time or midnight transition.
+ * 3. Cancels warnings for deleted medications, incomplete supply estimates, or supply above 7 days.
+ * 4. Suppresses repeat warnings for the same episode, except on restoration or when a visible
+ *    warning needs updating.
+ * 5. Schedules the earliest next supply check across all medications (dose time, or midnight
+ *    when a selected-weekday schedule requires it).
  * ============================================================================
  *
  * @param context Application context.

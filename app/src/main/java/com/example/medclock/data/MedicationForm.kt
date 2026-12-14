@@ -2,6 +2,7 @@ package com.example.medclock.data
 
 /**
  * Representation of a medication stock form, its label, and user supply question.
+ * No conversion from medication strength to stock quantity is inferred.
  *
  * @property unit Stock unit identifier.
  * @property label User-facing display label.
@@ -55,6 +56,7 @@ fun requiresQuantityReset(oldUnit: String, newUnit: String, stock: String, doses
     normalizeDosageUnit(oldUnit) != normalizeDosageUnit(newUnit) &&
             (stock.isNotBlank() || doses.any { it.isNotBlank() })
 
+// Strength describes the label; stock units describe quantities on hand.
 private val CONCENTRATION_UNITS = listOf("mg/mL", "mcg/mL", "mg/5 mL", "IU/mL", "%")
 private val SOLID_STRENGTH_UNITS = listOf("mg", "mcg", "g", "IU")
 

@@ -23,7 +23,8 @@ private const val MIGRATION_DONE = "__legacy_storage_migrated_v1"
 
 /**
  * Returns a [SharedPreferences] instance, performing a one-time migration of legacy data
- * into the new store name if legacy data is present.
+ * into the new store name if legacy data is present. Existing target values are preserved.
+ * The legacy store remains intact, and is used if the migration cannot be committed.
  *
  * @param context Application context.
  * @param name Target shared preference file name.

@@ -7,7 +7,7 @@ import java.util.Locale
 
 /**
  * Formats an ISO date string (`YYYY-MM-DD`) into a user-friendly display date label
- * (e.g., "Monday, December 2, 2026").
+ * (e.g., "Wednesday, December 2, 2026").
  *
  * @param value ISO date string formatted as `YYYY-MM-DD`.
  * @param locale Target locale for day and month names, defaulting to system locale.

@@ -42,7 +42,7 @@ data class MedicationSetup(
 )
 
 /**
- * Suggests matching count/volume supply unit based on dosage strength unit.
+ * Suggests matching count or volume units only; strength alone does not establish stock form.
  *
  * @param dosageUnit Input dosage unit.
  * @return Suggested supply unit string or `null`.

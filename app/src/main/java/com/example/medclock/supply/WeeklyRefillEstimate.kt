@@ -19,7 +19,8 @@ import java.time.temporal.ChronoUnit
  * 3. Fast-forwards complete weekly consumption cycles using BigDecimal integer division
  *    to bound iteration complexity.
  * 4. Iterates day-by-day over remaining partial week doses until stock is exhausted.
- * 5. Returns [RefillEstimate] with remaining calendar days and run-out date.
+ * 5. Returns [RefillEstimate] with calendar days until the first future scheduled
+ *    dose that the projected stock cannot cover.
  * ============================================================================
  *
  * @param projected Projected current remaining stock.

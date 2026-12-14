@@ -34,7 +34,7 @@ data class RefillEstimate(
  * 1. Checks for missing or negative stock / schedule values.
  * 2. Invokes [RemainingSupplyCalculator.calculateRemainingDays] dividing projected supply by daily consumption.
  * 3. Adds calculated remaining days to current reference date (`today.plusDays(days)`).
- * 4. Returns [RefillEstimate.Available] with days and date, or [RefillEstimate.Unavailable].
+ * 4. Returns [RefillEstimate] with days and date, or with missing-information details.
  * ============================================================================
  *
  * @param recordedSupply Recorded supply stock amount.

@@ -150,6 +150,7 @@ class AppointmentReminderScheduler(context: Context) : ReminderScheduler {
                 }
 
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.M -> {
+                    // Fall back to inexact delivery when exact alarms are not permitted.
                     alarmManager.setAndAllowWhileIdle(
                         AlarmManager.RTC_WAKEUP,
                         reminderTime,
@@ -234,6 +235,7 @@ class AppointmentReminderScheduler(context: Context) : ReminderScheduler {
         if (appointmentStore.getAppointment(appointmentId) == null) return false
         if (!registry.edit().putBoolean("enabled:$appointmentId", enabled).commit()) return false
         if (enabled) return true
+        // Save Off first so even an already queued broadcast observes the disabled state.
         val cancelled = runCatching { cancelReminder(appointmentId) }.getOrDefault(false)
         val dismissed = runCatching {
             (appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager)
@@ -368,6 +370,7 @@ class AppointmentReminderReceiver : BroadcastReceiver() {
             return
         }
 
+        // Ignore cancelled or duplicate broadcasts; consume the registry entry once.
         val scheduler = AppointmentReminderScheduler(context)
         if (!scheduler.isReminderEnabled(appointmentId)) {
             scheduler.cancelReminder(appointmentId)

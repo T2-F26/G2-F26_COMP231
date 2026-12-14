@@ -8,8 +8,8 @@ package com.example.medclock.appointments
  * @property title Primary title or summary of the appointment visit.
  * @property date Scheduled date string formatted as ISO `YYYY-MM-DD`.
  * @property time Scheduled time string formatted as 24-hour `HH:mm`.
- * @property doctor Optional healthcare provider name.
- * @property location Optional clinic or medical center location description.
+ * @property doctor Healthcare provider name (required for new or edited records).
+ * @property location Clinic or medical center location (required for new or edited records).
  * @property notes Optional additional notes or visit instructions.
  */
 data class Appointment(

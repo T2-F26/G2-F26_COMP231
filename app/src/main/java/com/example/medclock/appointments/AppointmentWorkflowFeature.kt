@@ -47,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.example.medclock.data.migratedPreferences
 import com.example.medclock.reminders.ReminderTimeField
@@ -315,6 +316,7 @@ fun AppointmentWorkflowScreen(modifier: Modifier = Modifier) {
                     }
                     val reminder = applyAppointmentReminderChoice(record.id, minutes, timingStore, scheduler)
                     if (!reminder.isScheduled() && reminder != AppointmentReminderResult.REMINDER_DISABLED) {
+                        // Do not silently save an appointment with a different reminder choice.
                         val removed = appointmentStore.deleteAppointment(record.id)
                         if (removed) {
                             runCatching { scheduler.cancelReminder(record.id) }
@@ -322,6 +324,7 @@ fun AppointmentWorkflowScreen(modifier: Modifier = Modifier) {
                             feedback = reminder.message()
                             return@Button
                         }
+                        // If rollback fails, show the saved record and the scheduling error.
                         feedback = "Appointment saved, but reminder setup failed. Check Change Reminder."
                     } else {
                         feedback = if (reminder == AppointmentReminderResult.SCHEDULED_INEXACT) reminder.message() else null
@@ -378,6 +381,7 @@ fun AppointmentWorkflowScreen(modifier: Modifier = Modifier) {
                     modifier = screenModifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
+                    // Draft fields are loaded from the saved record. Nothing is written until Save Changes succeeds.
                     Text("Edit Appointment", style = MaterialTheme.typography.headlineMedium)
                     OutlinedTextField(
                         value = doctor,
@@ -385,6 +389,7 @@ fun AppointmentWorkflowScreen(modifier: Modifier = Modifier) {
                         label = { Text("Doctor's name") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp)
+                            .testTag("appointmentEditDoctor")
                     )
                     OutlinedTextField(
                         value = location,
@@ -392,13 +397,14 @@ fun AppointmentWorkflowScreen(modifier: Modifier = Modifier) {
                         label = { Text("Location") },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp)
+                            .testTag("appointmentEditLocation")
                     )
                     OutlinedTextField(
                         value = notes,
                         onValueChange = { notes = it; feedback = null },
                         label = { Text("Notes (optional)") },
                         minLines = 2,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier.fillMaxWidth().testTag("appointmentEditNotes")
                     )
                     feedback?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                     Button(
@@ -443,6 +449,7 @@ fun AppointmentWorkflowScreen(modifier: Modifier = Modifier) {
                                 screen = "reschedule"
                             },
                             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                                .testTag("appointmentRescheduleOpen")
                         ) {
                             MedClockIcon(MedSymbol.Calendar)
                             Spacer(Modifier.width(8.dp))
@@ -450,6 +457,7 @@ fun AppointmentWorkflowScreen(modifier: Modifier = Modifier) {
                         }
                         OutlinedButton(
                             onClick = {
+                                // Reload saved values rather than a draft from a cancelled edit.
                                 val saved = appointmentStore.getAppointment(selected.id)
                                 if (saved == null) {
                                     backToList()
@@ -462,6 +470,7 @@ fun AppointmentWorkflowScreen(modifier: Modifier = Modifier) {
                                 }
                             },
                             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                                .testTag("appointmentEditOpen")
                         ) {
                             MedClockIcon(MedSymbol.Edit)
                             Spacer(Modifier.width(8.dp))
@@ -552,6 +561,7 @@ fun AppointmentWorkflowScreen(modifier: Modifier = Modifier) {
                         Button(
                             onClick = {
                                 showDeleteConfirmation = false
+                                // Delete first so the receiver cannot notify for a missing record.
                                 if (!appointmentStore.deleteAppointment(selected.id)) {
                                     feedback = "Could not delete appointment."
                                     return@Button

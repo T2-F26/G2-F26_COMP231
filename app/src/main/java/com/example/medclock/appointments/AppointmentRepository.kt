@@ -70,6 +70,7 @@ class AppointmentRepository(
     }
 
     private fun finish(updated: Appointment): AppointmentResult.Success {
+        // Record persistence success is separate from reminder scheduling success.
         val reminder = runCatching { scheduler.refreshAppointmentReminder(updated.id) }
             .getOrDefault(AppointmentReminderResult.SCHEDULING_FAILED)
         return AppointmentResult.Success(updated, reminder)

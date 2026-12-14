@@ -13,7 +13,7 @@ enum class RecordOutcome {
 }
 
 /**
- * Repository interface for dose history persistence backed by [SharedPreferences] in JSON format.
+ * Repository for dose history persistence backed by [SharedPreferences] in JSON format.
  *
  * @param preferences Shared preferences instance containing history JSON array.
  */
@@ -32,6 +32,7 @@ class DoseHistoryRepository(private val preferences: SharedPreferences) {
                 val scheduled = row.optLong("scheduledTime", -1L)
                 val status = DoseStatus.fromLabel(row.optString("status")) ?: return@mapNotNull null
                 if (id.isBlank() || name.isBlank() || scheduled < 0L) return@mapNotNull null
+                // A Missed record must never display an invented response time.
                 val response = if (status == DoseStatus.MISSED || row.isNull("responseTime")) null
                 else row.optLong("responseTime", -1L).takeIf { it >= 0L }
                 DoseRecord(
@@ -99,6 +100,8 @@ class DoseHistoryRepository(private val preferences: SharedPreferences) {
             )
         }
 
+    // Ordinary notification responses and timeouts cannot overwrite an existing result.
+    // Explicit late corrections use recordMissedResponse instead.
     private fun recordOnce(occurrence: DoseOccurrence, write: () -> Boolean): RecordOutcome {
         if (occurrence.medicationId.isBlank() || occurrence.medicationName.isBlank() ||
             occurrence.scheduledTime < 0L

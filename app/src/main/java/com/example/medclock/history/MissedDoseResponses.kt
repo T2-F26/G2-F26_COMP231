@@ -13,7 +13,8 @@ fun canCorrectMissedDose(record: DoseRecord): Boolean =
 
 /**
  * Filters dose history logs to return a map of medication ID to its most recent unanswered [DoseRecord].
- * Older misses remain stored in history logs, but only the latest unanswered dose is exposed for active response.
+ * Older misses remain stored. Only the latest scheduled record for each active medication
+ * is eligible for a response, and only if that record is unanswered and Missed.
  *
  * @param records Complete list of historical dose records.
  * @param activeMedicationIds Set of currently saved medication IDs.

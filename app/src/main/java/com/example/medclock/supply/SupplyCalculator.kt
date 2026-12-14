@@ -29,8 +29,8 @@ object SupplyCalculator {
     /** Refill reminder threshold: fires when estimated supply is <= 7 days. */
     const val LOW_SUPPLY_THRESHOLD_DAYS = 7
 
-    private const val MAX_DAYS = 36_500
-    private const val EPSILON = 1e-9
+    private const val MAX_DAYS = 36_500 // 100 years; bounds estimates for tiny doses.
+    private const val EPSILON = 1e-9 // Reduces floating-point rounding errors before flooring.
 
     /**
      * Calculates total daily unit consumption from per-dose intake amounts.

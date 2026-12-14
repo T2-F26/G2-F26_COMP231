@@ -72,6 +72,9 @@ fun formatSupplyQuantity(value: Double): String =
  * stock update timestamp and current time, taking into account active weekdays.
  *
  * Steps:
+ * This is a schedule-based estimate, not evidence that medication was taken.
+ * The stock update instant is excluded; the evaluation instant is included.
+ *
  * 1. Validates recorded stock and update timestamp (`stockUpdatedAtMillis <= nowMillis`).
  * 2. Determines start date/time and end date/time in specified [zone].
  * 3. For each prescribed dose time:

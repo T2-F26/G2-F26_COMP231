@@ -185,7 +185,10 @@ class DoseResponseController(
         notifications.cancel(occurrence.id, NOTIFICATION_ID_DOSE_REMINDER)
     }
 
-    /** Records user response for a dose occurrence and clears notification. */
+    /**
+     * Records the first valid notification response and clears the notification.
+     * If a tracked deadline has expired, resolves Missed even if Android delayed the timeout.
+     */
     fun respond(occurrence: DoseOccurrence, taken: Boolean, now: Long = System.currentTimeMillis()): Boolean = synchronized(prefs) {
         if (existing(occurrence) != null) { finish(occurrence); return@synchronized true }
         val item = pending(occurrence)

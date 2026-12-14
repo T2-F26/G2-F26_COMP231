@@ -186,6 +186,7 @@ class MedicationStore(context: Context) {
             weekdays = setup.weekdays.toSet()
         )
         val status = MedicationReminderStatusStore(appContext)
+        // Save reminder preference before publishing the medication record.
         if (!status.saveReminderEnabled(medication.id, setup.remindersEnabled)) return null
         if (!saveAll(getMedications() + medication)) {
             status.deleteReminderStatus(medication.id)
@@ -266,7 +267,10 @@ class MedicationStore(context: Context) {
         }
     }
 
-    /** Resets custom reminder override times. */
+    /**
+     * Removes legacy reminder overrides so notifications follow saved dose times.
+     * Preserves medication schedules, stock, and separate reminder enablement preferences.
+     */
     fun resetCustomReminderTimes(): Boolean {
         val medications = getMedications()
         if (medications.none { it.reminderOverrides.isNotEmpty() }) return true
@@ -300,6 +304,8 @@ class MedicationStore(context: Context) {
         return saveAll(medications.map { if (it.id == id) transform(it) else it })
     }
 
+    // Keep the actual stock and its timestamp intact; carry forward only a projection
+    // so a changed schedule does not apply retroactively.
     private fun rebaseScheduleProjection(old: SavedMedication, updated: SavedMedication): SavedMedication {
         if (old.weekdays == updated.weekdays && old.doseTimes == updated.doseTimes && old.doseQuantities == updated.doseQuantities) return updated
         val now = System.currentTimeMillis()
@@ -326,6 +332,7 @@ class MedicationStore(context: Context) {
             })
         }
         val saved = preferences.edit().putString(storageKey, array.toString()).commit()
+        // A notification failure must not invalidate a successful medication save.
         if (saved) {
             runCatching { LowSupplyCoordinator(appContext).refresh(medications) }
                 .onFailure { Log.w("MedClock", "Could not update low-supply reminders after saving medication", it) }
