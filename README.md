@@ -218,18 +218,6 @@ Development verification records:
 - [December 7 verification](docs/iteration2-verification-2026-12-07.md)
 - [Iteration 2 takeover and integration notes](docs/mahammad-iteration2-takeover.md)
 
-### Development screenshots
-
-The following screenshots are existing Iteration 2 verification evidence; they are not necessarily identical to the final release interface.
-
-| Supply and appointment verification | Medication reminder verification |
-| --- | --- |
-| ![Supply and appointment evidence](docs/it2-evidence-supply-appointment.webp) | ![Reminder evidence](docs/it2-evidence-notification.webp) |
-
-| Taken response details | Missed response details |
-| --- | --- |
-| ![Taken response evidence](docs/it2-evidence-taken-once.webp) | ![Missed response evidence](docs/it2-evidence-missed-details.webp) |
-
 ## Help and support
 
 Open **Settings → Support** in MedClock to access the bundled user guide and technical support information. Guide videos are available without internet access. Sending an email normally requires an installed email application and internet access.
