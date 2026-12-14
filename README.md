@@ -1,6 +1,6 @@
 # MedClock
 
-**COMP231 — Team 2 | Fall 2026 | Centennial College**  
+**COMP231 - Team 2 | Fall 2026 | Centennial College**  
 **Release:** 1.0 (v1.0.0) | **Platform:** Android 8.0 (API 26) or later
 
 MedClock is an offline-first Android application that helps users organize their medications, daily dose schedules, medication supply, upcoming medical appointments and reminders. It provides a single place to manage these responsibilities without requiring an online account or a remote database.
