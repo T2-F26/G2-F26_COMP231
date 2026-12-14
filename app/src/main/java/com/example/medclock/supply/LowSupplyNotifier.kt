@@ -12,23 +12,37 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 
+/**
+ * Notifier component creating and posting low medication supply system notifications.
+ *
+ * @param context Context used for notification manager access.
+ */
 class LowSupplyNotifier(context: Context) {
     private val context = context.applicationContext
 
+    /**
+     * Posts a low-supply notification for a medication if remaining days <= 7 and notifications permitted.
+     *
+     * @param medicationId Target medication ID.
+     * @param medicationName Display name of medication.
+     * @param estimatedDays Estimated days of supply remaining (0..7).
+     * @return `true` if notification posted; `false` otherwise.
+     */
     fun show(medicationId: String, medicationName: String, estimatedDays: Int?): Boolean {
         if (medicationId.isBlank()) return false
         val message = LowSupplyMessage.create(medicationName, estimatedDays) ?: return false
         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(
                 context, Manifest.permission.POST_NOTIFICATIONS
-            ) != PackageManager.PERMISSION_GRANTED) return false
+            ) != PackageManager.PERMISSION_GRANTED
+        ) return false
 
         val manager = context.getSystemService(NotificationManager::class.java)
         val notifications = NotificationManagerCompat.from(context)
         manager.createNotificationChannel(
             NotificationChannel(CHANNEL_ID, "Low medication supply", NotificationManager.IMPORTANCE_DEFAULT)
         )
-        if (!notifications.areNotificationsEnabled()
-            || manager.getNotificationChannel(CHANNEL_ID)?.importance == NotificationManager.IMPORTANCE_NONE
+        if (!notifications.areNotificationsEnabled() ||
+            manager.getNotificationChannel(CHANNEL_ID)?.importance == NotificationManager.IMPORTANCE_NONE
         ) return false
 
         val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName) ?: return false
@@ -56,6 +70,7 @@ class LowSupplyNotifier(context: Context) {
     }
 
     companion object {
+        /** Channel ID for low medication supply alerts. */
         const val CHANNEL_ID = "medclock_low_supply"
     }
 }

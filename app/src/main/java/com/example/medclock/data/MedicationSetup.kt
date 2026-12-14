@@ -1,12 +1,35 @@
 package com.example.medclock.data
 
-import com.example.medclock.schedule.ScheduleValidator
 import com.example.medclock.schedule.EVERY_WEEKDAY
+import com.example.medclock.schedule.ScheduleValidator
 import com.example.medclock.schedule.validWeekdays
 import com.example.medclock.supply.SupplyInputValidator
 
-/** Customer-entered values only. No quantities or dose instructions are inferred. */
-data class MedicationSetupDose(val time: String, val quantity: String, val reminderTime: String = "")
+/**
+ * Single dose configuration input within the medication setup form.
+ *
+ * @property time Scheduled dose time (`HH:mm`).
+ * @property quantity Prescribed dose quantity text.
+ * @property reminderTime Optional custom reminder alert time override string.
+ */
+data class MedicationSetupDose(
+    val time: String,
+    val quantity: String,
+    val reminderTime: String = ""
+)
+
+/**
+ * Complete user form setup payload for creating or configuring a medication record.
+ *
+ * @property name Medication name.
+ * @property dosage Dosage amount.
+ * @property dosageUnit Dosage strength unit.
+ * @property supplyUnit Stock unit.
+ * @property supplyQuantity Total recorded supply quantity string.
+ * @property doses Prescribed dose items list.
+ * @property remindersEnabled Whether notifications are enabled.
+ * @property weekdays Set of active ISO weekday numbers (1 = Monday, 7 = Sunday).
+ */
 data class MedicationSetup(
     val name: String,
     val dosage: String,
@@ -18,10 +41,21 @@ data class MedicationSetup(
     val weekdays: Set<Int> = EVERY_WEEKDAY
 )
 
-/** Suggest matching count/volume units only; strength units do not establish the form. */
+/**
+ * Suggests matching count/volume supply unit based on dosage strength unit.
+ *
+ * @param dosageUnit Input dosage unit.
+ * @return Suggested supply unit string or `null`.
+ */
 fun suggestedSupplyUnit(dosageUnit: String): String? =
     normalizeDosageUnit(dosageUnit)?.takeIf { it in setOf("tablets", "capsules", "drops", "mL") }
 
+/**
+ * Validates complete medication setup payload inputs.
+ *
+ * @param setup [MedicationSetup] instance.
+ * @return Map of field keys to error messages. An empty map indicates setup is valid.
+ */
 fun validateMedicationSetup(setup: MedicationSetup): Map<String, String> {
     val errors = MedicationInputValidator.validate(setup.name, setup.dosage, setup.dosageUnit).toMutableMap()
     if (!validWeekdays(setup.weekdays)) errors["weekdays"] = "Select at least one day."

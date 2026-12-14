@@ -1,7 +1,6 @@
 package com.example.medclock.appointments
 
 import android.app.DatePickerDialog
-import com.example.medclock.reminders.ReminderTimePickerDialog
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,20 +23,40 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.example.medclock.reminders.ReminderTimePickerDialog
 import com.example.medclock.ui.theme.MedClockTheme
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 
+/** UI test tags for the appointment reschedule form components. */
 object AppointmentRescheduleTags {
+    /** Test tag for the date picker button. */
     const val DATE_BUTTON = "appointment_reschedule_date"
+
+    /** Test tag for the time picker button. */
     const val TIME_BUTTON = "appointment_reschedule_time"
+
+    /** Test tag for validation status or error message. */
     const val MESSAGE = "appointment_reschedule_message"
+
+    /** Test tag for the save button. */
     const val SAVE_BUTTON = "appointment_reschedule_save"
+
+    /** Test tag for the cancel button. */
     const val CANCEL_BUTTON = "appointment_reschedule_cancel"
 }
 
-
+/**
+ * Form UI allowing users to select a new date and time for an existing appointment.
+ *
+ * @param currentDate Currently saved date string (`YYYY-MM-DD`).
+ * @param currentTime Currently saved time string (`HH:mm`).
+ * @param onSave Callback executed when new date and time are saved.
+ * @param onCancel Callback executed when user cancels rescheduling.
+ * @param modifier Layout modifier.
+ * @param now Reference [LocalDateTime] used for future validation.
+ */
 @Composable
 fun AppointmentRescheduleForm(
     currentDate: String,
@@ -82,7 +101,10 @@ fun AppointmentRescheduleForm(
             ReminderTimePickerDialog(
                 initialTime = formatAppointmentRescheduleTime(parseAppointmentRescheduleTime(time) ?: now.toLocalTime()),
                 title = "Select appointment time",
-                onTimeSelected = { time = it; showTimePicker = false },
+                onTimeSelected = {
+                    time = it
+                    showTimePicker = false
+                },
                 onDismiss = { showTimePicker = false }
             )
         }

@@ -24,12 +24,25 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.example.medclock.ui.theme.MedClockTheme
 
+/** UI test tags for the appointment reminder toggle component. */
 object AppointmentReminderToggleTags {
+    /** Test tag for the row container. */
     const val ROW = "appointment_reminder_toggle"
+
+    /** Test tag for the error text label. */
     const val ERROR = "appointment_reminder_toggle_error"
 }
 
-
+/**
+ * Interactive toggle row UI for enabling or disabling appointment reminders.
+ *
+ * @param enabled Current enabled state of the reminder switch.
+ * @param onEnabledChange Callback when the switch is toggled.
+ * @param modifier Layout modifier.
+ * @param statusText Optional custom status description string.
+ * @param errorText Optional error message displayed under the switch row.
+ * @param toggleAllowed Whether user interaction with the switch is currently permitted.
+ */
 @Composable
 fun AppointmentReminderToggleRow(
     enabled: Boolean,
@@ -76,6 +89,7 @@ fun AppointmentReminderToggleRow(
     }
 }
 
+/** Preview for interactive appointment reminder toggle row. */
 @Preview(showBackground = true, name = "Reminder toggle - interactive")
 @Composable
 private fun AppointmentReminderToggleRowPreview() {
@@ -91,6 +105,7 @@ private fun AppointmentReminderToggleRowPreview() {
     }
 }
 
+/** Preview for disabled toggle row displaying an error message. */
 @Preview(showBackground = true, name = "Reminder toggle - off with error")
 @Composable
 private fun AppointmentReminderToggleRowErrorPreview() {
@@ -106,6 +121,7 @@ private fun AppointmentReminderToggleRowErrorPreview() {
     }
 }
 
+/** Preview for non-interactive disabled toggle row. */
 @Preview(showBackground = true, name = "Reminder toggle - disabled")
 @Composable
 private fun AppointmentReminderToggleRowDisabledPreview() {

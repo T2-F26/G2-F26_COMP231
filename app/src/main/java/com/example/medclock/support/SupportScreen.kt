@@ -1,11 +1,24 @@
 package com.example.medclock.support
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -17,6 +30,12 @@ import com.example.medclock.ui.theme.MedClockIcon
 import com.example.medclock.ui.theme.MedSymbol
 import com.example.medclock.ui.theme.medClockScreenTransition
 
+/**
+ * Stateful Support feature screen rendering User Guide catalog and Technical Support entries.
+ *
+ * @param modifier Layout modifier.
+ * @param onBack Callback returning to Settings menu.
+ */
 @Composable
 fun SupportScreen(modifier: Modifier = Modifier, onBack: (() -> Unit)? = null) {
     val context = LocalContext.current
@@ -34,6 +53,14 @@ fun SupportScreen(modifier: Modifier = Modifier, onBack: (() -> Unit)? = null) {
     )
 }
 
+/**
+ * Render content for Support main menu and bundled User Guide list.
+ *
+ * @param openGuide Callback opening selected video guide player.
+ * @param modifier Layout modifier.
+ * @param openTechnicalSupport Callback opening technical support detail screen.
+ * @param onBackToSettings Navigation callback back to Settings menu.
+ */
 @Composable
 internal fun SupportContent(
     openGuide: (GuideVideo) -> Boolean,
@@ -45,10 +72,10 @@ internal fun SupportContent(
     var feedback by rememberSaveable { mutableStateOf<String?>(null) }
     val back = { showGuide = false; feedback = null }
     BackHandler(enabled = showGuide, onBack = back)
-    // Keep the list at its top when navigating between the two pages.
+
     val scroll = remember(showGuide) { androidx.compose.foundation.ScrollState(0) }
     Column(
-        modifier.fillMaxSize().medClockScreenTransition(if (showGuide) "guide" else "support")
+        modifier = modifier.fillMaxSize().medClockScreenTransition(if (showGuide) "guide" else "support")
             .verticalScroll(scroll).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -61,8 +88,10 @@ internal fun SupportContent(
                 }
             }
             Text("Support", style = MaterialTheme.typography.headlineSmall)
-            SupportEntryCard("User Guide", "Access instructions and app guidance",
-                onClick = { showGuide = true; feedback = null })
+            SupportEntryCard(
+                "User Guide", "Access instructions and app guidance",
+                onClick = { showGuide = true; feedback = null }
+            )
             openTechnicalSupport?.let { TechnicalSupportEntryCard(onClick = it) }
         } else {
             TextButton(onClick = back, modifier = Modifier.heightIn(min = 48.dp)) {
@@ -72,11 +101,13 @@ internal fun SupportContent(
             }
             Text("User Guide", style = MaterialTheme.typography.headlineSmall)
             feedback?.let { message ->
-                Text(message, color = MaterialTheme.colorScheme.error,
+                Text(
+                    message, color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodyLarge,
                     modifier = Modifier.testTag("guideFeedback").semantics {
                         liveRegion = LiveRegionMode.Polite
-                    })
+                    }
+                )
             }
             OfflineGuideCatalog.videos.forEach { guide ->
                 SupportEntryCard(
@@ -85,13 +116,15 @@ internal fun SupportContent(
                     modifier = Modifier.testTag("guide_${guide.id}"),
                     onClick = {
                         feedback = if (runCatching { openGuide(guide) }.getOrDefault(false)) null
-                            else "Could not open ${guide.title}. Please try again."
+                        else "Could not open ${guide.title}. Please try again."
                     }
                 )
             }
-            Text("All videos are available offline.",
+            Text(
+                "All videos are available offline.",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

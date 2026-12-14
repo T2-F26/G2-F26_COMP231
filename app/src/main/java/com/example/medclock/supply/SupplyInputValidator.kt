@@ -3,12 +3,23 @@ package com.example.medclock.supply
 import com.example.medclock.data.DOSAGE_UNITS
 import com.example.medclock.data.normalizeDosageUnit
 
+/** Validator for medication supply quantity and unit form inputs. */
 object SupplyInputValidator {
 
+    /** Map key for supply quantity validation error. */
     const val QUANTITY = "quantity"
+
+    /** Map key for supply unit validation error. */
     const val UNIT = "unit"
 
-
+    /**
+     * Validates user-entered supply quantity text and unit.
+     *
+     * @param quantityText Input quantity text.
+     * @param unit Input unit string.
+     * @param expectedUnit Expected stock unit, or `null`.
+     * @return Map of error keys to localized description string. Empty map if valid.
+     */
     fun validate(
         quantityText: String,
         unit: String,

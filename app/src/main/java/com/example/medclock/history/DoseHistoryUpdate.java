@@ -4,27 +4,71 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-// Validates and records dose responses in the shared history format.
+/**
+ * Validates and records dose responses in the shared JSON dose history format.
+ */
 public final class DoseHistoryUpdate {
+    /** Status string representing a dose taken by the user. */
     public static final String TAKEN = "Taken";
+
+    /** Status string representing a dose not taken by the user. */
     public static final String NOT_TAKEN = "Not Taken";
+
+    /** Status string representing an unanswered missed dose. */
     public static final String MISSED = "Missed";
+
+    /** Unanswered dose deadline threshold in milliseconds (5 minutes = 300,000 ms). */
     public static final long MISSED_DELAY_MILLIS = 300000L;
 
     private DoseHistoryUpdate() {}
 
+    /**
+     * Records a dose as Taken in the saved JSON history array.
+     *
+     * @param savedJson Currently saved JSON array string.
+     * @param doseId Unique dose occurrence identifier.
+     * @param medicationId Target medication identifier.
+     * @param medicationName Display name of the medication.
+     * @param scheduledTime Epoch millisecond scheduled dose time.
+     * @param responseTime Epoch millisecond response timestamp.
+     * @return Updated JSON string if successful; {@code null} if inputs are invalid.
+     */
     public static String recordTaken(String savedJson, String doseId, String medicationId,
             String medicationName, long scheduledTime, long responseTime) {
         if (responseTime < 0) return null;
         return update(savedJson, doseId, medicationId, medicationName, scheduledTime, TAKEN, responseTime);
     }
 
+    /**
+     * Records a dose as Not Taken in the saved JSON history array.
+     *
+     * @param savedJson Currently saved JSON array string.
+     * @param doseId Unique dose occurrence identifier.
+     * @param medicationId Target medication identifier.
+     * @param medicationName Display name of the medication.
+     * @param scheduledTime Epoch millisecond scheduled dose time.
+     * @param responseTime Epoch millisecond response timestamp.
+     * @return Updated JSON string if successful; {@code null} if inputs are invalid.
+     */
     public static String recordNotTaken(String savedJson, String doseId, String medicationId,
             String medicationName, long scheduledTime, long responseTime) {
         if (responseTime < 0) return null;
         return update(savedJson, doseId, medicationId, medicationName, scheduledTime, NOT_TAKEN, responseTime);
     }
 
+    /**
+     * Records a dose as Missed after notification deadline expiration.
+     *
+     * @param savedJson Currently saved JSON array string.
+     * @param doseId Unique dose occurrence identifier.
+     * @param medicationId Target medication identifier.
+     * @param medicationName Display name of the medication.
+     * @param scheduledTime Epoch millisecond scheduled dose time.
+     * @param deliveredAt Epoch millisecond notification delivery timestamp.
+     * @param checkedAt Epoch millisecond evaluation timestamp.
+     * @param trackingEnabled Whether missed dose tracking is active.
+     * @return Updated JSON string if successful; {@code null} if inputs are invalid or not due.
+     */
     public static String recordMissed(String savedJson, String doseId, String medicationId,
             String medicationName, long scheduledTime, long deliveredAt, long checkedAt, boolean trackingEnabled) {
         if (!trackingEnabled || deliveredAt < 0 || checkedAt < deliveredAt

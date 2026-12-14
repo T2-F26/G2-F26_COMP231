@@ -7,11 +7,35 @@ import java.time.LocalTime
 import java.time.ZonedDateTime
 import java.time.temporal.ChronoUnit
 
-/** For selected weekdays, refill date = first future prescribed dose not covered by stock.
- * Calendar days, not number of dose days. Skip complete weeks to bound execution time.
+/**
+ * ============================================================================
+ * ALGORITHM: Custom Weekday Refill Estimation Algorithm
+ * ============================================================================
+ * Calculates estimated refill date for medications with custom active weekday schedules.
+ *
+ * Steps:
+ * 1. Checks validity of input stock, dose times, dose quantities, and active [weekdays].
+ * 2. Sums total dose consumption per active week.
+ * 3. Fast-forwards complete weekly consumption cycles using BigDecimal integer division
+ *    to bound iteration complexity.
+ * 4. Iterates day-by-day over remaining partial week doses until stock is exhausted.
+ * 5. Returns [RefillEstimate] with remaining calendar days and run-out date.
+ * ============================================================================
+ *
+ * @param projected Projected current remaining stock.
+ * @param times List of daily dose time strings (`HH:mm`).
+ * @param quantities Map of dose time to intake quantity.
+ * @param weekdays Active ISO weekdays set.
+ * @param now Reference current zoned datetime.
+ * @return [RefillEstimate] outcome.
  */
-fun estimateWeeklyRefill(projected: Double, times: List<String>, quantities: Map<String, Double>,
-                         weekdays: Set<Int>, now: ZonedDateTime): RefillEstimate {
+fun estimateWeeklyRefill(
+    projected: Double,
+    times: List<String>,
+    quantities: Map<String, Double>,
+    weekdays: Set<Int>,
+    now: ZonedDateTime
+): RefillEstimate {
     val unavailable = RefillEstimate(missingInformation = "Check supply and schedule.")
     if (!projected.isFinite() || projected < 0 || !validWeekdays(weekdays) || times.isEmpty() || times.distinct().size != times.size) return unavailable
     val doses = times.map { time ->

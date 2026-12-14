@@ -6,7 +6,17 @@ import java.time.format.DateTimeParseException
 import java.time.format.ResolverStyle
 import kotlin.math.floor
 
+/** Result status of a supply and consumption check. */
 sealed interface SupplyCheckResult {
+    /**
+     * Check ready and complete.
+     *
+     * @property supply Remaining stock quantity.
+     * @property dosePerIntake Quantity taken per dose.
+     * @property intakesPerDay Number of distinct dose intakes per day.
+     * @property dailyConsumption Total daily consumption.
+     * @property daysLeft Whole days of supply remaining.
+     */
     data class Ready(
         val supply: Double,
         val dosePerIntake: Double,
@@ -15,15 +25,24 @@ sealed interface SupplyCheckResult {
         val daysLeft: Int
     ) : SupplyCheckResult
 
+    /** Supply stock quantity is missing or invalid. */
     data object MissingSupply : SupplyCheckResult
 
+    /** Daily consumption schedule is missing or invalid. */
     data object MissingDailyConsumption : SupplyCheckResult
 }
 
 private val supplyCheckTimeFormat: DateTimeFormatter =
     DateTimeFormatter.ofPattern("HH:mm").withResolverStyle(ResolverStyle.STRICT)
 
-
+/**
+ * Checks supply stock level and daily consumption schedule.
+ *
+ * @param savedSupply Recorded stock level.
+ * @param dosePerIntake Intake quantity per dose.
+ * @param doseTimes List of dose time strings.
+ * @return [SupplyCheckResult] outcome.
+ */
 fun checkSupplyAndConsumption(
     savedSupply: Double?,
     dosePerIntake: Double?,
@@ -39,11 +58,18 @@ fun checkSupplyAndConsumption(
     if (intakesPerDay == 0) return SupplyCheckResult.MissingDailyConsumption
 
     val dailyConsumption = dosePerIntake * intakesPerDay
-    // Small tolerance so values like 0.3 / 0.1 count as 3 full days, not 2.
     val daysLeft = floor(savedSupply / dailyConsumption + 1e-9).toInt()
     return SupplyCheckResult.Ready(savedSupply, dosePerIntake, intakesPerDay, dailyConsumption, daysLeft)
 }
 
+/**
+ * Checks supply stock level and daily consumption schedule using text string inputs.
+ *
+ * @param savedSupplyText Supply text string.
+ * @param dosePerIntakeText Dose intake text string.
+ * @param doseTimes List of dose time strings.
+ * @return [SupplyCheckResult] outcome.
+ */
 fun checkSupplyAndConsumptionText(
     savedSupplyText: String?,
     dosePerIntakeText: String?,

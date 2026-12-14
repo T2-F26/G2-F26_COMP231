@@ -2,30 +2,47 @@ package com.example.medclock.history
 
 import android.content.SharedPreferences
 
-// Local persistence for the shared dose history records.
+/**
+ * Local storage manager for JSON dose history records stored in [SharedPreferences].
+ *
+ * @property preferences Shared preferences store instance.
+ * @property historyKey Preference key storing the JSON array string.
+ */
 class LocalDoseHistoryStore(
     private val preferences: SharedPreferences,
     private val historyKey: String = "doseHistory"
 ) {
+    /** Loads the raw JSON string containing saved history records. */
     fun loadJson(): String = synchronized(preferences) {
         preferences.getString(historyKey, "[]") ?: "[]"
     }
 
-    fun recordTaken(doseId: String, medicationId: String, medicationName: String,
-        scheduledTime: Long, responseTime: Long = System.currentTimeMillis()): Boolean = update {
+    /** Appends or updates a Taken status entry for a dose occurrence. */
+    fun recordTaken(
+        doseId: String, medicationId: String, medicationName: String,
+        scheduledTime: Long, responseTime: Long = System.currentTimeMillis()
+    ): Boolean = update {
         DoseHistoryUpdate.recordTaken(it, doseId, medicationId, medicationName, scheduledTime, responseTime)
     }
 
-    fun recordNotTaken(doseId: String, medicationId: String, medicationName: String,
-        scheduledTime: Long, responseTime: Long = System.currentTimeMillis()): Boolean = update {
+    /** Appends or updates a Not Taken status entry for a dose occurrence. */
+    fun recordNotTaken(
+        doseId: String, medicationId: String, medicationName: String,
+        scheduledTime: Long, responseTime: Long = System.currentTimeMillis()
+    ): Boolean = update {
         DoseHistoryUpdate.recordNotTaken(it, doseId, medicationId, medicationName, scheduledTime, responseTime)
     }
 
-    fun recordMissed(doseId: String, medicationId: String, medicationName: String,
+    /** Appends a Missed status entry for an expired dose occurrence notification. */
+    fun recordMissed(
+        doseId: String, medicationId: String, medicationName: String,
         scheduledTime: Long, deliveredAt: Long, trackingEnabled: Boolean,
-        checkedAt: Long = System.currentTimeMillis()): Boolean = update {
-        DoseHistoryUpdate.recordMissed(it, doseId, medicationId, medicationName,
-            scheduledTime, deliveredAt, checkedAt, trackingEnabled)
+        checkedAt: Long = System.currentTimeMillis()
+    ): Boolean = update {
+        DoseHistoryUpdate.recordMissed(
+            it, doseId, medicationId, medicationName,
+            scheduledTime, deliveredAt, checkedAt, trackingEnabled
+        )
     }
 
     private fun update(change: (String) -> String?): Boolean = synchronized(preferences) {

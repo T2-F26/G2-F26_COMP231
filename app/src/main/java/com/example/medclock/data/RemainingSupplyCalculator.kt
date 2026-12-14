@@ -1,8 +1,18 @@
 package com.example.medclock.data
 
+/**
+ * Provides calculations for estimated medication supply.
+ */
 object RemainingSupplyCalculator {
+    /**
+     * Calculates the estimated number of full days of medication supply remaining.
+     *
+     * @param supplyQuantity The recorded medication quantity.
+     * @param dailyConsumption The scheduled daily consumption.
+     * @return The number of full days remaining, or null if the inputs
+     * are missing, invalid, or the result exceeds the supported range.
+     */
 
-    // Calculate the number of full days of remaining supply.
     fun calculateRemainingDays(
         supplyQuantity: Double?,
         dailyConsumption: Double?

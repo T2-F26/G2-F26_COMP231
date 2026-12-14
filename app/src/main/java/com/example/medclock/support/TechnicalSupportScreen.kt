@@ -29,16 +29,29 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.example.medclock.ui.theme.MedClockTheme
 import com.example.medclock.ui.theme.MedClockIcon
+import com.example.medclock.ui.theme.MedClockTheme
 import com.example.medclock.ui.theme.MedSymbol
 
+/** Test tags for technical support components. */
 object TechnicalSupportTags {
+    /** Test tag for technical support entry card. */
     const val ENTRY_CARD = "technical_support_entry"
+
+    /** Test tag for technical support screen container. */
     const val SCREEN = "technical_support_screen"
+
+    /** Test tag for technical support back button. */
     const val BACK_BUTTON = "technical_support_back"
 }
 
+/**
+ * Screen composable displaying Technical Support contact and troubleshooting details.
+ *
+ * @param onBack Navigation callback.
+ * @param modifier Layout modifier.
+ * @param details Composables rendering technical support details.
+ */
 @Composable
 fun TechnicalSupportScreen(
     onBack: () -> Unit,
@@ -64,6 +77,12 @@ fun TechnicalSupportScreen(
     }
 }
 
+/**
+ * Card entry button opening the Technical Support screen.
+ *
+ * @param onClick Callback when tapped.
+ * @param modifier Layout modifier.
+ */
 @Composable
 fun TechnicalSupportEntryCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
     SupportEntryCard(
@@ -74,7 +93,7 @@ fun TechnicalSupportEntryCard(onClick: () -> Unit, modifier: Modifier = Modifier
     )
 }
 
-/** Shared layout keeps both support entries visually consistent. */
+/** Shared support menu entry card layout. */
 @Composable
 internal fun SupportEntryCard(
     title: String,
@@ -108,6 +127,13 @@ internal fun SupportEntryCard(
     }
 }
 
+/**
+ * Host component switching between main support content and technical support details view.
+ *
+ * @param supportHome Main support home content slot.
+ * @param modifier Layout modifier.
+ * @param details Technical support details content slot.
+ */
 @Composable
 fun TechnicalSupportHost(
     supportHome: @Composable (openTechnicalSupport: () -> Unit) -> Unit,

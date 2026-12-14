@@ -9,7 +9,7 @@ import android.content.SharedPreferences
 import android.net.Uri
 import android.os.Build
 
-/** Legacy on-device identifiers are retained only here for upgrade compatibility. */
+/** Legacy on-device preference store name mappings retained for upgrade migration compatibility. */
 private val legacyPreferences = mapOf(
     "appointment_records" to "hashi_appointment_records",
     "appointment_reminder_timing" to "hashi_appointment_reminder_timing",
@@ -18,9 +18,17 @@ private val legacyPreferences = mapOf(
     "medication_reminder_plans" to "hashi_reminder_plans",
     "upcoming_appointment_records" to "tonmoy_appointment_records"
 )
+
 private const val MIGRATION_DONE = "__legacy_storage_migrated_v1"
 
-/** Copy existing values once; never overwrite newer values or erase the old store. */
+/**
+ * Returns a [SharedPreferences] instance, performing a one-time migration of legacy data
+ * into the new store name if legacy data is present.
+ *
+ * @param context Application context.
+ * @param name Target shared preference file name.
+ * @return Migrated [SharedPreferences] store instance.
+ */
 @Synchronized
 internal fun migratedPreferences(context: Context, name: String): SharedPreferences {
     val app = context.applicationContext
@@ -40,11 +48,15 @@ internal fun migratedPreferences(context: Context, name: String): SharedPreferen
             is Set<*> -> editor.putStringSet(key, value.filterIsInstance<String>().toSet())
         }
     }
-    // Leave the original data intact if the migration cannot be committed.
     return if (editor.putBoolean(MIGRATION_DONE, true).commit()) target else source
 }
 
-/** Remove pending alarms targeting the old receiver before restoring them. */
+/**
+ * Cancels pending legacy alarms targeting old receiver implementations prior to re-arm.
+ *
+ * @param context Application context.
+ * @param appointmentId Target appointment identifier.
+ */
 internal fun cancelLegacyAppointmentAlarm(context: Context, appointmentId: String) {
     val app = context.applicationContext
     val oldIntent = Intent().apply {
@@ -53,13 +65,20 @@ internal fun cancelLegacyAppointmentAlarm(context: Context, appointmentId: Strin
         data = Uri.Builder().scheme("medclock-hashi").authority("appointment")
             .appendPath(appointmentId).build()
     }
-    val pending = PendingIntent.getBroadcast(app, 0, oldIntent,
-        PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE) ?: return
+    val pending = PendingIntent.getBroadcast(
+        app, 0, oldIntent,
+        PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+    ) ?: return
     (app.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(pending)
     pending.cancel()
 }
 
-/** Keep an existing channel's user settings; fresh installs use the neutral ID. */
+/**
+ * Returns the notification channel ID to use, maintaining compatibility with existing legacy channels.
+ *
+ * @param context Application context.
+ * @return Channel ID string.
+ */
 internal fun appointmentNotificationChannelId(context: Context): String {
     val oldChannel = "hashi_appointment_reminders"
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {

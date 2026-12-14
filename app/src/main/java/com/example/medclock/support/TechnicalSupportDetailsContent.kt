@@ -6,37 +6,42 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedCard
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.example.medclock.R
 import com.example.medclock.ui.theme.MedClockIcon
 import com.example.medclock.ui.theme.MedSymbol
 
+/**
+ * Stateful composable displaying configured technical support information and FAQ questions.
+ *
+ * @param modifier Layout modifier.
+ */
 @Composable
 fun ConfiguredTechnicalSupportDetails(modifier: Modifier = Modifier) {
     TechnicalSupportDetailsContent(
@@ -45,6 +50,12 @@ fun ConfiguredTechnicalSupportDetails(modifier: Modifier = Modifier) {
     )
 }
 
+/**
+ * Technical support details layout rendering support contact info, email action, and expandable FAQ cards.
+ *
+ * @param supportInfo Loaded [SupportInfo] details.
+ * @param modifier Layout modifier.
+ */
 @Composable
 fun TechnicalSupportDetailsContent(
     supportInfo: SupportInfo,
@@ -145,7 +156,7 @@ private val supportQuestions = listOf(
     R.string.support_question_6 to R.string.support_answer_6
 )
 
-/** Local, expandable answers. Only one answer is expanded at a time. */
+/** Expandable FAQ list rendering questions and step-by-step answers. */
 @Composable
 private fun SupportQuestions() {
     var expandedIndex by rememberSaveable { mutableStateOf(-1) }

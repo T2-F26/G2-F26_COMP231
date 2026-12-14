@@ -12,7 +12,23 @@ import com.example.medclock.data.MedicationStore
 import com.example.medclock.data.SavedMedication
 import org.json.JSONArray
 
-/** Connects the merged reminder updater and notifier to the shared medication store. */
+/**
+ * ============================================================================
+ * ALGORITHM: Low-Supply Coordinator & Notification Algorithm
+ * ============================================================================
+ * Evaluates recorded and projected medication supply levels for saved medications,
+ * managing low-supply notifications when remaining supply falls to <= 7 days.
+ *
+ * Steps:
+ * 1. Iterates over all active medication records.
+ * 2. Evaluates `projectedSupplyCheck` to determine current estimated remaining supply days.
+ * 3. Cancels warnings for deleted medications or medications whose supply exceeds threshold (> 7 days).
+ * 4. Checks duplicate episode state to ensure one notification per low-supply episode per medication.
+ * 5. Schedules next automated low-supply check alarm at the earliest next dose time or midnight transition.
+ * ============================================================================
+ *
+ * @param context Application context.
+ */
 class LowSupplyCoordinator(context: Context) {
     private val app = context.applicationContext
     private val prefs = app.getSharedPreferences("medclock_low_supply_state", Context.MODE_PRIVATE)
@@ -25,10 +41,19 @@ class LowSupplyCoordinator(context: Context) {
         override fun cancel(medicationId: String) = cancelLowSupplyNotification(app, medicationId)
     })
 
-    fun refresh(medications: List<SavedMedication> = MedicationStore(app).getMedications(),
-                now: Long = System.currentTimeMillis(), restore: Boolean = false) = synchronized(prefs) {
+    /**
+     * Refreshes low-supply evaluation for all saved medications and schedules next evaluation alarm.
+     *
+     * @param medications List of medications to evaluate, defaulting to stored list.
+     * @param now Reference timestamp.
+     * @param restore Whether this refresh is triggered during system reboot restoration.
+     */
+    fun refresh(
+        medications: List<SavedMedication> = MedicationStore(app).getMedications(),
+        now: Long = System.currentTimeMillis(),
+        restore: Boolean = false
+    ) = synchronized(prefs) {
         val ids = medications.map { it.id }.toSet()
-        // Cancel warnings for deleted medications and reset their episode marker.
         prefs.all.keys.filter { it.startsWith("shown:") && it.removePrefix("shown:") !in ids }
             .forEach { key ->
                 cancelLowSupplyNotification(app, key.removePrefix("shown:"))
@@ -43,8 +68,6 @@ class LowSupplyCoordinator(context: Context) {
                 updater.onSupplyChanged(medication.id, medication.name, check)
                 prefs.edit().remove(key).apply()
             } else {
-                // One low-supply episode per saved stock/schedule/name. Refresh an existing visible alert
-                // as its estimate changes, but do not repeatedly resurrect a dismissed alert.
                 val signature = JSONArray().put(medication.name).put(medication.supplyQuantity)
                     .put(medication.stockUpdatedAtMillis).put(medication.supplyUnit)
                     .put(medication.weekdays.sorted().joinToString(","))
@@ -67,22 +90,32 @@ class LowSupplyCoordinator(context: Context) {
 
     private fun scheduleNext(whenMillis: Long?) {
         val intent = Intent(app, LowSupplyCheckReceiver::class.java).setAction(ACTION_CHECK)
-        val pi = requireNotNull(PendingIntent.getBroadcast(app, 0, intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
+        val pi = requireNotNull(
+            PendingIntent.getBroadcast(
+                app, 0, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+        )
         alarms.cancel(pi)
         if (whenMillis == null) { pi.cancel(); return }
         try {
             if (Build.VERSION.SDK_INT >= 31 && !alarms.canScheduleExactAlarms()) {
                 alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, whenMillis, pi)
-            } else alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, whenMillis, pi)
+            } else {
+                alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, whenMillis, pi)
+            }
         } catch (_: SecurityException) {
             alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, whenMillis, pi)
         }
     }
 
-    companion object { const val ACTION_CHECK = "com.example.medclock.LOW_SUPPLY_CHECK" }
+    companion object {
+        /** Broadcast action string for periodic low-supply check. */
+        const val ACTION_CHECK = "com.example.medclock.LOW_SUPPLY_CHECK"
+    }
 }
 
+/** [BroadcastReceiver] executing periodic low-supply notification evaluation. */
 class LowSupplyCheckReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         runCatching { LowSupplyCoordinator(context).refresh(restore = intent.action == Intent.ACTION_BOOT_COMPLETED) }

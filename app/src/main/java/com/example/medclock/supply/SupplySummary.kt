@@ -6,7 +6,16 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
 
-/** Display-only values. Stock, dates and warnings are still calculated by the shared supply logic. */
+/**
+ * Display model summarizing medication supply stock, projected remaining supply, refill date, and notes.
+ *
+ * @property recorded Formatted recorded stock string.
+ * @property remaining Formatted remaining projected stock string.
+ * @property refillDate Formatted estimated refill date string.
+ * @property daysLeft Formatted remaining days label.
+ * @property updated Formatted last update timestamp string or `null`.
+ * @property note Explanatory note or status message.
+ */
 data class SupplySummary(
     val recorded: String,
     val remaining: String,
@@ -16,6 +25,18 @@ data class SupplySummary(
     val note: String?
 )
 
+/**
+ * Builds a [SupplySummary] instance for UI display based on recorded and projected stock inputs.
+ *
+ * @param recordedSupply Recorded stock amount.
+ * @param projectedSupply Current projected stock amount.
+ * @param unit Stock unit string.
+ * @param refill Calculated [RefillEstimate].
+ * @param updatedAtMillis Timestamp of last stock update.
+ * @param locale Target locale.
+ * @param zone Target time zone.
+ * @return Formatted [SupplySummary] instance.
+ */
 fun buildSupplySummary(
     recordedSupply: Double?,
     projectedSupply: Double?,

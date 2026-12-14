@@ -1,22 +1,37 @@
 package com.example.medclock.supply
 
+import com.example.medclock.schedule.EVERY_WEEKDAY
+import com.example.medclock.schedule.selectedDateCount
+import com.example.medclock.schedule.validWeekdays
 import java.math.BigDecimal
 import java.math.RoundingMode
-import java.time.LocalDateTime
 import java.time.Instant
+import java.time.LocalDateTime
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.temporal.ChronoUnit
-import com.example.medclock.schedule.EVERY_WEEKDAY
-import com.example.medclock.schedule.validWeekdays
-import com.example.medclock.schedule.selectedDateCount
 
+/**
+ * Data model for a confirmed dose intake log.
+ *
+ * @property takenAt Datetime dose was confirmed.
+ * @property takenOnTime Whether dose was confirmed taken on time.
+ */
 data class DoseConfirmation(
     val takenAt: LocalDateTime,
     val takenOnTime: Boolean
 )
 
-
+/**
+ * Estimates remaining supply by subtracting confirmed taken dose quantities.
+ *
+ * @param currentSupply Initial recorded supply amount.
+ * @param dosePerIntake Quantity taken per dose.
+ * @param confirmations List of confirmed dose intake records.
+ * @param periodStart Evaluation start datetime.
+ * @param periodEnd Evaluation end datetime.
+ * @return Remaining supply quantity.
+ */
 fun estimateRemainingSupply(
     currentSupply: Double,
     dosePerIntake: Double,
@@ -37,6 +52,12 @@ fun estimateRemainingSupply(
     return (currentSupply - dosePerIntake * confirmedDoses).coerceAtLeast(0.0)
 }
 
+/**
+ * Formats numeric supply quantities cleanly, stripping trailing zeros (e.g. 30.0 -> "30", 0.5 -> "0.5").
+ *
+ * @param value Double quantity value.
+ * @return Formatted quantity string.
+ */
 fun formatSupplyQuantity(value: Double): String =
     BigDecimal.valueOf(value)
         .setScale(2, RoundingMode.HALF_UP)
@@ -44,10 +65,30 @@ fun formatSupplyQuantity(value: Double): String =
         .toPlainString()
 
 /**
- * Schedule-based projection only. No dose is treated as confirmed taken.
- * Assumes the current schedule has applied since the recorded stock update.
- * The stock update itself is excluded; the end of the period is included.
- * Returns null if the information needed for a projection is unavailable.
+ * ============================================================================
+ * ALGORITHM: Schedule-Based Supply Projection Algorithm
+ * ============================================================================
+ * Projects remaining supply based on elapsed prescribed dose times between the last
+ * stock update timestamp and current time, taking into account active weekdays.
+ *
+ * Steps:
+ * 1. Validates recorded stock and update timestamp (`stockUpdatedAtMillis <= nowMillis`).
+ * 2. Determines start date/time and end date/time in specified [zone].
+ * 3. For each prescribed dose time:
+ *    a. Calculates elapsed dose instances occurring on active weekdays between start and end.
+ *    b. Multiplies dose instance count by dose intake quantity.
+ * 4. Subtracts total accumulated consumption from recorded stock.
+ * 5. Returns non-negative remaining supply quantity (`coerced to >= 0.0`).
+ * ============================================================================
+ *
+ * @param recordedSupply Recorded stock amount.
+ * @param stockUpdatedAtMillis Timestamp of stock recording.
+ * @param doseTimes List of daily dose times (`HH:mm`).
+ * @param doseQuantities Map of dose time to intake quantity.
+ * @param nowMillis Reference evaluation timestamp epoch milliseconds.
+ * @param zone Time zone.
+ * @param weekdays Set of active ISO weekdays.
+ * @return Projected remaining supply quantity, or `null` if inputs invalid.
  */
 fun projectRemainingSupply(
     recordedSupply: Double?,

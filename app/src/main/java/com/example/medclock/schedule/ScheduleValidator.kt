@@ -1,19 +1,28 @@
 package com.example.medclock.schedule
 
+/**
+ * Result data class for schedule validation operations.
+ *
+ * @property errors List of validation error description strings.
+ */
 data class ValidationResult(val errors: List<String>) {
+    /** Returns `true` if no validation errors were found. */
     val isValid: Boolean get() = errors.isEmpty()
 }
 
-/** Validates a daily medication schedule before it is saved. */
+/** Validates a daily medication schedule before it is persisted. */
 object ScheduleValidator {
 
-    private val TIME_REGEX = Regex("^([01]\\d|2[0-3]):[0-5]\\d$") // 24h "HH:mm"
+    private val TIME_REGEX = Regex("^([01]\\d|2[0-3]):[0-5]\\d$")
 
     /**
-     * @param doseTimes   dose times as "HH:mm"
-     * @param doseQuantity amount per dose (e.g. 1.0 tablet)
-     * @param doseUnit    unit chosen for the dose
-     * @param supplyUnit  unit of the saved supply, or null if no supply recorded
+     * Validates dose times, dose quantity, and dosage/supply unit compatibility.
+     *
+     * @param doseTimes List of dose times formatted as 24-hour `HH:mm`.
+     * @param doseQuantity Dose quantity per intake (e.g., 1.0).
+     * @param doseUnit Unit selected for the dose.
+     * @param supplyUnit Unit of saved supply, or `null` if no supply record exists.
+     * @return [ValidationResult] containing error messages if any.
      */
     fun validate(
         doseTimes: List<String>,

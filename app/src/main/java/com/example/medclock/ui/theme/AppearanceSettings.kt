@@ -1,11 +1,29 @@
 package com.example.medclock.ui.theme
 
 import android.content.Context
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedIconButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -20,32 +38,42 @@ import androidx.compose.ui.window.DialogProperties
 private val textSizes = listOf(90, 100, 115, 130)
 private val displaySizes = listOf(90, 100, 110, 120)
 
-// Appearance preferences only. No medication or reminder data is stored here.
+/**
+ * Persistence manager for user display scale and font scaling preferences.
+ *
+ * @param context Application context.
+ */
 internal class AppearancePreferences(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences(
         "medclock_appearance", Context.MODE_PRIVATE
     )
 
+    /** Current text font size scale percentage (90%, 100%, 115%, 130%). */
     var textSize by mutableIntStateOf(readSize("text_size", textSizes))
         private set
+
+    /** Current display density scale percentage (90%, 100%, 110%, 120%). */
     var displaySize by mutableIntStateOf(readSize("display_size", displaySizes))
         private set
 
     private fun readSize(key: String, choices: List<Int>): Int =
         prefs.getInt(key, 100).takeIf { it in choices } ?: 100
 
+    /** Updates text size scale percentage. */
     fun setText(value: Int) {
         if (value !in textSizes) return
         textSize = value
         prefs.edit().putInt("text_size", value).apply()
     }
 
+    /** Updates display density scale percentage. */
     fun setDisplay(value: Int) {
         if (value !in displaySizes) return
         displaySize = value
         prefs.edit().putInt("display_size", value).apply()
     }
 
+    /** Resets text and display scale preferences to 100% default. */
     fun reset() {
         textSize = 100
         displaySize = 100
@@ -53,6 +81,12 @@ internal class AppearancePreferences(context: Context) {
     }
 }
 
+/**
+ * Applies custom density and font scaling overrides to composable content.
+ *
+ * @param settings [AppearancePreferences] state.
+ * @param content Wrapped composable content.
+ */
 @Composable
 internal fun AppearanceScale(
     settings: AppearancePreferences,
@@ -61,7 +95,6 @@ internal fun AppearanceScale(
     val systemDensity = LocalDensity.current
     val display = settings.displaySize
     val text = settings.textSize
-    // Apply app-specific factors on top of Android's own accessibility settings.
     val scaledDensity = remember(systemDensity.density, systemDensity.fontScale, display, text) {
         Density(
             density = systemDensity.density * display / 100f,
@@ -71,6 +104,12 @@ internal fun AppearanceScale(
     CompositionLocalProvider(LocalDensity provides scaledDensity, content = content)
 }
 
+/**
+ * Dialog configuration component for adjusting text size and display scale preferences.
+ *
+ * @param settings [AppearancePreferences] state.
+ * @param onClose Dismiss callback.
+ */
 @Composable
 internal fun AppearanceSettingsDialog(settings: AppearancePreferences, onClose: () -> Unit) {
     Dialog(

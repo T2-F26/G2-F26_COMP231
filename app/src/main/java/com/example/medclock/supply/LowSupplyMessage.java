@@ -1,5 +1,8 @@
 package com.example.medclock.supply;
 
+/**
+ * Value object representing formatted low medication supply notification title and message text.
+ */
 public final class LowSupplyMessage {
     private final String title;
     private final String body;
@@ -9,6 +12,13 @@ public final class LowSupplyMessage {
         this.body = body;
     }
 
+    /**
+     * Factory method creating a formatted {@link LowSupplyMessage} instance.
+     *
+     * @param medicationName Name of the low-supply medication.
+     * @param estimatedDays Estimated remaining supply in days (0..7).
+     * @return Formatted {@link LowSupplyMessage} instance, or {@code null} if inputs are invalid.
+     */
     public static LowSupplyMessage create(String medicationName, Integer estimatedDays) {
         if (medicationName == null || medicationName.trim().isEmpty() || estimatedDays == null
                 || estimatedDays < 0 || estimatedDays > 7) return null;
@@ -18,6 +28,17 @@ public final class LowSupplyMessage {
                 + " of recorded supply remaining. Arrange a refill.");
     }
 
+    /**
+     * Returns notification title string.
+     *
+     * @return Title text.
+     */
     public String getTitle() { return title; }
+
+    /**
+     * Returns notification body text.
+     *
+     * @return Body text.
+     */
     public String getBody() { return body; }
 }

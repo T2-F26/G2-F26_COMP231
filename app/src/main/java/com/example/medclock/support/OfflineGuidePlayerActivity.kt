@@ -23,14 +23,27 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import java.util.Locale
 
-/** Plays only the allowlisted MP4 resources packaged with the application. */
+/**
+ * Dedicated fullscreen Activity for playing bundled offline MP4 guide videos.
+ * Operates completely offline without requiring network access.
+ */
 class OfflineGuidePlayerActivity : Activity() {
     companion object {
         internal const val EXTRA_GUIDE = "guide_id"
+
+        /**
+         * Launches the offline video player activity for a specific guide video.
+         *
+         * @param context Context launching the activity.
+         * @param guide [GuideVideo] to play.
+         * @return `true` if launch intent started; `false` otherwise.
+         */
         internal fun open(context: Context, guide: GuideVideo): Boolean = runCatching {
-            context.startActivity(Intent(context, OfflineGuidePlayerActivity::class.java)
-                .putExtra(EXTRA_GUIDE, guide.id)
-                .addFlags(if (context is Activity) 0 else Intent.FLAG_ACTIVITY_NEW_TASK))
+            context.startActivity(
+                Intent(context, OfflineGuidePlayerActivity::class.java)
+                    .putExtra(EXTRA_GUIDE, guide.id)
+                    .addFlags(if (context is Activity) 0 else Intent.FLAG_ACTIVITY_NEW_TASK)
+            )
             true
         }.getOrDefault(false)
     }
@@ -80,11 +93,14 @@ class OfflineGuidePlayerActivity : Activity() {
         val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
         val close = button("Back") { finish() }.apply { contentDescription = "Back to User Guide" }
         header.addView(close, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
-        header.addView(label(guide?.title ?: "User Guide", 16f).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            maxLines = 2
-            setPadding(dp(12), 0, dp(8), 0)
-        }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+        header.addView(
+            label(guide?.title ?: "User Guide", 16f).apply {
+                gravity = Gravity.CENTER_VERTICAL
+                maxLines = 2
+                setPadding(dp(12), 0, dp(8), 0)
+            },
+            LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f)
+        )
         root.addView(header, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
 
         val stage = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }
@@ -110,6 +126,7 @@ class OfflineGuidePlayerActivity : Activity() {
         root.addView(controls, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
         setContentView(root)
         ViewCompat.requestApplyInsets(root)
+
         seek.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onStartTrackingTouch(bar: SeekBar) { dragging = true }
             override fun onProgressChanged(bar: SeekBar, value: Int, fromUser: Boolean) {
@@ -118,6 +135,7 @@ class OfflineGuidePlayerActivity : Activity() {
                     if (!dragging) { position = value; video.seekTo(value); refreshPlayLabel() }
                 }
             }
+
             override fun onStopTrackingTouch(bar: SeekBar) {
                 dragging = false
                 if (prepared) { position = bar.progress; video.seekTo(position); refreshPlayLabel() }
@@ -144,7 +162,10 @@ class OfflineGuidePlayerActivity : Activity() {
             video.keepScreenOn = false
             play.text = "Replay"
         }
-        video.setOnErrorListener { _, _, _ -> showError("Could not play this video. Try again or return to the User Guide."); true }
+        video.setOnErrorListener { _, _, _ ->
+            showError("Could not play this video. Try again or return to the User Guide.")
+            true
+        }
         if (guide == null) showError("Guide video is unavailable.")
     }
 
@@ -257,6 +278,7 @@ class OfflineGuidePlayerActivity : Activity() {
         textSize = size
         setTextColor(Color.WHITE)
     }
+
     private fun button(value: String, action: () -> Unit) = Button(this).apply {
         text = value
         setAllCaps(false)
@@ -264,6 +286,7 @@ class OfflineGuidePlayerActivity : Activity() {
         minHeight = dp(48)
         setOnClickListener { action() }
     }
+
     private fun format(ms: Int): String {
         val seconds = ms.coerceAtLeast(0) / 1000
         return String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60)

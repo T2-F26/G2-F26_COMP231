@@ -2,25 +2,47 @@ package com.example.medclock.data
 
 import android.content.Context
 import android.util.Log
+import com.example.medclock.schedule.EVERY_WEEKDAY
+import com.example.medclock.schedule.ScheduleValidator
+import com.example.medclock.schedule.validWeekdays
 import com.example.medclock.supply.LowSupplyCoordinator
 import com.example.medclock.supply.SupplyCalculator
-import com.example.medclock.schedule.ScheduleValidator
-import com.example.medclock.schedule.EVERY_WEEKDAY
-import com.example.medclock.schedule.validWeekdays
-import com.example.medclock.supply.projectMedicationSupply
 import com.example.medclock.supply.SupplyInputValidator
+import com.example.medclock.supply.projectMedicationSupply
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalTime
 import java.util.UUID
 
-// The medication strength and the quantity taken per dose are separate values.
+/**
+ * Representation of a single daily dose item containing time, quantity, and unit.
+ *
+ * @property time Scheduled time string (`HH:mm`).
+ * @property quantity Quantity value per intake.
+ * @property unit Unit of quantity.
+ */
 data class DailyMedicationDose(
     val time: String,
     val quantity: Double,
     val unit: String
 )
 
+/**
+ * Persistence data class representing a saved medication record.
+ *
+ * @property id Unique medication ID.
+ * @property name Medication name.
+ * @property dosage Strength label (e.g. "500 mg").
+ * @property supplyQuantity Recorded stock amount.
+ * @property supplyUnit Stock measurement unit.
+ * @property stockUpdatedAtMillis Timestamp of recorded stock update.
+ * @property doseTimes Scheduled dose time strings.
+ * @property doseQuantities Map of scheduled dose time to dose quantity.
+ * @property reminderOverrides Custom reminder alert time overrides.
+ * @property weekdays Active ISO weekday numbers.
+ * @property projectionStock Rebased stock projection.
+ * @property projectionUpdatedAtMillis Timestamp of stock projection rebase.
+ */
 data class SavedMedication(
     val id: String,
     val name: String,
@@ -35,18 +57,22 @@ data class SavedMedication(
     val projectionStock: Double? = null,
     val projectionUpdatedAtMillis: Long? = null
 ) {
+    /** Total daily dose consumption amount, or `null` if schedule is incomplete. */
     val dailyDoseTotal: Double?
         get() {
             if (doseTimes.isEmpty() || doseTimes.distinct().size != doseTimes.size ||
-                doseTimes.any { it !in doseQuantities }) return null
+                doseTimes.any { it !in doseQuantities }
+            ) return null
             return SupplyCalculator.dailyConsumption(doseTimes.map { doseQuantities.getValue(it) })
         }
 
+    /** Returns effective reminder time for a given dose time. */
     fun reminderTimeFor(doseTime: String): String = reminderOverrides[doseTime] ?: doseTime
 }
 
-// Combines the original medication input checks with the shared dosage units.
+/** Input validator for basic medication name and strength parameters. */
 object MedicationInputValidator {
+    /** Validates basic name, dosage amount, and unit string parameters. */
     fun validate(name: String, amount: String, unit: String): Map<String, String> {
         val errors = linkedMapOf<String, String>()
         if (name.isBlank()) errors["name"] = "Medication name is required."
@@ -59,6 +85,7 @@ object MedicationInputValidator {
         return errors
     }
 
+    /** Formats a numeric strength amount and unit into a standardized string (e.g. "500 mg"). */
     fun formatDosage(amount: String, unit: String): String {
         val number = java.math.BigDecimal.valueOf(amount.trim().toDouble())
             .stripTrailingZeros().toPlainString()
@@ -66,6 +93,11 @@ object MedicationInputValidator {
     }
 }
 
+/**
+ * On-device persistence manager for medication records stored in JSON format via [SharedPreferences].
+ *
+ * @param context Application context.
+ */
 class MedicationStore(context: Context) {
     private val appContext = context.applicationContext
     private val preferences = appContext.getSharedPreferences(
@@ -73,6 +105,7 @@ class MedicationStore(context: Context) {
     )
     private val storageKey = "medications"
 
+    /** Returns all saved medication records. */
     fun getMedications(): List<SavedMedication> {
         val array = JSONArray(preferences.getString(storageKey, "[]") ?: "[]")
         return (0 until array.length()).map { index ->
@@ -108,7 +141,7 @@ class MedicationStore(context: Context) {
         }
     }
 
-    // Compatibility entry point for existing tests and callers without the complete setup form.
+    /** Compatibility method adding basic medication entry. */
     fun addMedication(name: String, dosage: String, supplyUnit: String = "tablets"): SavedMedication {
         require(name.isNotBlank() && dosage.isNotBlank())
         val unit = requireNotNull(normalizeDosageUnit(supplyUnit))
@@ -117,6 +150,7 @@ class MedicationStore(context: Context) {
         return medication
     }
 
+    /** Adds a validated medication entry. */
     fun addValidatedMedication(name: String, dosageAmount: String, dosageUnit: String, supplyUnit: String): SavedMedication? {
         if (MedicationInputValidator.validate(name, dosageAmount, dosageUnit).isNotEmpty()) return null
         val unit = normalizeDosageUnit(supplyUnit) ?: return null
@@ -130,7 +164,7 @@ class MedicationStore(context: Context) {
         return if (saveAll(getMedications() + medication)) medication else null
     }
 
-    /** Save the complete customer setup as one medication record. */
+    /** Saves a configured medication setup record. */
     fun addConfiguredMedication(setup: MedicationSetup): SavedMedication? {
         if (validateMedicationSetup(setup).isNotEmpty()) return null
         val unit = normalizeDosageUnit(setup.supplyUnit) ?: return null
@@ -152,7 +186,6 @@ class MedicationStore(context: Context) {
             weekdays = setup.weekdays.toSet()
         )
         val status = MedicationReminderStatusStore(appContext)
-        // Persist the requested reminder setting before publishing the medication record.
         if (!status.saveReminderEnabled(medication.id, setup.remindersEnabled)) return null
         if (!saveAll(getMedications() + medication)) {
             status.deleteReminderStatus(medication.id)
@@ -161,6 +194,7 @@ class MedicationStore(context: Context) {
         return medication
     }
 
+    /** Updates medication name and dosage details. */
     fun updateMedicationDetails(medicationId: String, newName: String, newDosage: String): Boolean {
         val name = newName.trim()
         val dosage = newDosage.trim()
@@ -168,6 +202,7 @@ class MedicationStore(context: Context) {
         return updateRecord(medicationId) { it.copy(name = name, dosage = dosage) }
     }
 
+    /** Updates validated medication details. */
     fun updateValidatedMedicationDetails(medicationId: String, name: String, dosageAmount: String, dosageUnit: String): Boolean {
         if (MedicationInputValidator.validate(name, dosageAmount, dosageUnit).isNotEmpty()) return false
         val medication = getMedications().firstOrNull { it.id == medicationId } ?: return false
@@ -177,17 +212,20 @@ class MedicationStore(context: Context) {
         }
     }
 
+    /** Updates recorded stock quantity for a medication. */
     fun updateSupply(medicationId: String, quantityInput: String, unit: String): Boolean {
         val medication = getMedications().firstOrNull { it.id == medicationId } ?: return false
         if (SupplyInputValidator.validate(quantityInput, unit, medication.supplyUnit).isNotEmpty()) return false
         val quantity = quantityInput.trim().toDoubleOrNull() ?: return false
         return updateRecord(medicationId) {
-            it.copy(supplyQuantity = quantity, stockUpdatedAtMillis = System.currentTimeMillis(),
-                projectionStock = null, projectionUpdatedAtMillis = null)
+            it.copy(
+                supplyQuantity = quantity, stockUpdatedAtMillis = System.currentTimeMillis(),
+                projectionStock = null, projectionUpdatedAtMillis = null
+            )
         }
     }
 
-    // Compatibility with the old time-only editor; never invent missing quantities.
+    /** Updates dose times for legacy schedules. */
     fun updateSchedule(medicationId: String, newTimes: List<String>): Boolean {
         val times = newTimes.map { it.trim() }
         if (times.isEmpty() || times.distinct().size != times.size || times.any { !isValidTime(it) }) return false
@@ -203,7 +241,7 @@ class MedicationStore(context: Context) {
         }
     }
 
-    // Store a complete schedule with explicitly entered quantities in the saved supply unit.
+    /** Updates daily schedule doses and active weekdays. */
     fun updateDailySchedule(medicationId: String, doses: List<DailyMedicationDose>, weekdays: Set<Int>? = null): Boolean {
         val medication = getMedications().firstOrNull { it.id == medicationId } ?: return false
         val days = weekdays ?: medication.weekdays
@@ -228,8 +266,7 @@ class MedicationStore(context: Context) {
         }
     }
 
-    // Upgrade existing installations to notifications at the saved dose times.
-    // Do not change medication schedules, stock, or the separate on/off preferences.
+    /** Resets custom reminder override times. */
     fun resetCustomReminderTimes(): Boolean {
         val medications = getMedications()
         if (medications.none { it.reminderOverrides.isNotEmpty() }) return true
@@ -239,7 +276,7 @@ class MedicationStore(context: Context) {
         })
     }
 
-    // Save alert times independently of the prescribed daily dose times.
+    /** Updates reminder alert overrides. */
     fun updateReminderTimes(medicationId: String, timesByDose: Map<String, String>): Boolean {
         val medication = getMedications().firstOrNull { it.id == medicationId } ?: return false
         if (medication.doseTimes.isEmpty() || timesByDose.keys != medication.doseTimes.toSet()) return false
@@ -250,6 +287,7 @@ class MedicationStore(context: Context) {
         }
     }
 
+    /** Deletes a medication record by ID. */
     fun deleteMedication(medicationId: String): Boolean {
         val medications = getMedications()
         if (medications.none { it.id == medicationId }) return false
@@ -262,8 +300,6 @@ class MedicationStore(context: Context) {
         return saveAll(medications.map { if (it.id == id) transform(it) else it })
     }
 
-    // Keep the actual recorded stock and its timestamp intact. Carry forward only a projection
-    // when a previously complete schedule changes, so new weekdays never apply retroactively.
     private fun rebaseScheduleProjection(old: SavedMedication, updated: SavedMedication): SavedMedication {
         if (old.weekdays == updated.weekdays && old.doseTimes == updated.doseTimes && old.doseQuantities == updated.doseQuantities) return updated
         val now = System.currentTimeMillis()
@@ -290,8 +326,6 @@ class MedicationStore(context: Context) {
             })
         }
         val saved = preferences.edit().putString(storageKey, array.toString()).commit()
-        // Reuse the exact committed records for notification updates after any successful edit or deletion.
-        // A notification failure must not turn a successful medication save into a failed save.
         if (saved) {
             runCatching { LowSupplyCoordinator(appContext).refresh(medications) }
                 .onFailure { Log.w("MedClock", "Could not update low-supply reminders after saving medication", it) }
